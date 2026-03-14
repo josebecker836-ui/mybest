@@ -1,9 +1,18 @@
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 
-def bootstrap_project(project_root: str | Path) -> Path:
+DEFAULT_UPDATE_SCRIPT_SOURCE = Path(r"D:/APP/D/update_data_60days.py")
+DEFAULT_MARKET_DB_SOURCE = Path(r"D:/APP/D/local_stock_data.db")
+
+
+def bootstrap_project(
+    project_root: str | Path,
+    update_script_source: str | Path = DEFAULT_UPDATE_SCRIPT_SOURCE,
+    market_db_source: str | Path = DEFAULT_MARKET_DB_SOURCE,
+) -> Path:
     root = Path(project_root)
     required_dirs = [
         root / "data" / "market",
@@ -11,9 +20,19 @@ def bootstrap_project(project_root: str | Path) -> Path:
         root / "storage" / "charts",
         root / "storage" / "reports",
         root / "scripts",
+        root / "integrations" / "market_data",
     ]
     for path in required_dirs:
         path.mkdir(parents=True, exist_ok=True)
+
+    update_script_source = Path(update_script_source)
+    market_db_source = Path(market_db_source)
+
+    copied_script = root / "integrations" / "market_data" / "copied_update_data.py"
+    copied_db = root / "data" / "market" / "local_stock_data.db"
+
+    shutil.copy2(update_script_source, copied_script)
+    shutil.copy2(market_db_source, copied_db)
     return root
 
 
