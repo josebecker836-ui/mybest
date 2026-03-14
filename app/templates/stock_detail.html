@@ -42,4 +42,12 @@
     </tbody>
   </table>
 </section>
+
+<section class="detail-block">
+  <h3>图表分析</h3>
+  <div id="stock-chart" style="height: 420px;"></div>
+  <script id="chart-payload" type="application/json">{{ chart_payload|safe }}</script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <script src="/static/js/charts.js"></script>
+</section>
 {% endblock %}

@@ -11,6 +11,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from config.settings import load_settings
 from engine.action_merger import MergedSignal, RawSignal, merge_signals
+from engine.charts import build_stock_chart_payload
 from engine.lifecycle import load_open_positions, upsert_position
 from engine.performance import write_snapshots
 from engine.review_writer import write_review
@@ -105,6 +106,8 @@ def _merge_for_day(signals, market_db_path: str | Path, app_db_path: str | Path)
                 "merge_reason": "；".join(sorted({item.reason_text for item in group})),
                 "risk_level": "high" if final_action in {"卖出", "减仓"} else "medium" if final_action in {"买入", "加仓"} else "low",
                 "strategy_bundle": json.dumps([item.strategy_id for item in group], ensure_ascii=False),
+                "strategy_names": [item.strategy_id for item in group],
+                "detail_path": f"/stocks/{stock_code}",
             }
         )
 
@@ -227,6 +230,17 @@ def run_daily_job():
 
     trade_date = fetch_latest_trade_date(settings.market_db_path)
     signals = run_daily_strategy_scan(settings.market_db_path, project_root / "config" / "strategy_catalog.json", trade_date)
+    chart_dir = project_root / getattr(settings, "chart_storage_dir", "storage/charts")
+    chart_cache: dict[str, str] = {}
+    for signal in signals:
+        if signal.stock_code not in chart_cache:
+            chart_cache[signal.stock_code] = build_stock_chart_payload(
+                settings.market_db_path,
+                trade_date=signal.trade_date,
+                stock_code=signal.stock_code,
+                output_dir=chart_dir,
+            )
+        signal.chart_payload_path = chart_cache[signal.stock_code]
     _persist_raw_signals(settings.app_db_path, signals)
     merged_rows = _merge_for_day(signals, settings.market_db_path, settings.app_db_path)
     _persist_merged(settings.app_db_path, merged_rows)

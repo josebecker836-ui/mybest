@@ -25,10 +25,25 @@ def _latest_recommendations():
             return None, []
         rows = conn.execute(
             """
-            select trade_date, stock_code, final_action, total_score, merge_reason, risk_level, priority_rank, triggered_strategy_count
-            from daily_merged_recommendations
-            where trade_date = ?
-            order by priority_rank asc
+            select
+              mr.trade_date,
+              mr.stock_code,
+              coalesce(ds.stock_name, '') as stock_name,
+              mr.final_action,
+              mr.total_score,
+              mr.merge_reason,
+              mr.risk_level,
+              mr.priority_rank,
+              mr.triggered_strategy_count
+            from daily_merged_recommendations mr
+            left join (
+              select trade_date, stock_code, max(stock_name) as stock_name
+              from daily_strategy_signals
+              group by trade_date, stock_code
+            ) ds
+              on ds.trade_date = mr.trade_date and ds.stock_code = mr.stock_code
+            where mr.trade_date = ?
+            order by mr.priority_rank asc
             """,
             (trade_date,),
         ).fetchall()
@@ -36,13 +51,13 @@ def _latest_recommendations():
             {
                 "trade_date": row[0],
                 "stock_code": row[1],
-                "stock_name": "",
-                "final_action": row[2],
-                "total_score": row[3],
-                "merge_reason": row[4],
-                "risk_level": row[5],
-                "priority_rank": row[6],
-                "triggered_strategy_count": row[7],
+                "stock_name": row[2],
+                "final_action": row[3],
+                "total_score": row[4],
+                "merge_reason": row[5],
+                "risk_level": row[6],
+                "priority_rank": row[7],
+                "triggered_strategy_count": row[8],
             }
             for row in rows
         ]
@@ -66,14 +81,20 @@ def _stock_detail(stock_code: str):
         ).fetchone()
         raw_rows = conn.execute(
             """
-            select trade_date, strategy_id, raw_action, reason_score, reason_text
+            select trade_date, strategy_id, raw_action, reason_score, reason_text, chart_payload_path
             from daily_strategy_signals
             where stock_code = ?
             order by trade_date desc, reason_score desc
             """,
             (stock_code,),
         ).fetchall()
-        return merged, raw_rows
+        chart_payload = {}
+        chart_path = next((row[5] for row in raw_rows if len(row) > 5 and row[5]), "")
+        if chart_path:
+            payload_path = Path(chart_path)
+            if payload_path.exists():
+                chart_payload = json.loads(payload_path.read_text(encoding="utf-8"))
+        return merged, raw_rows, chart_payload
     finally:
         conn.close()
 
@@ -125,7 +146,7 @@ def dashboard(request: Request):
 
 @router.get("/stocks/{stock_code}", response_class=HTMLResponse)
 def stock_detail(request: Request, stock_code: str):
-    merged, raw_rows = _stock_detail(stock_code)
+    merged, raw_rows, chart_payload = _stock_detail(stock_code)
     return templates.TemplateResponse(
         "stock_detail.html",
         {
@@ -133,6 +154,7 @@ def stock_detail(request: Request, stock_code: str):
             "stock_code": stock_code,
             "merged": merged,
             "raw_rows": raw_rows,
+            "chart_payload": json.dumps(chart_payload, ensure_ascii=False),
         },
     )
 

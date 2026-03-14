@@ -60,6 +60,7 @@ def test_stock_detail_page_shows_final_action_and_triggered_strategies(tmp_path:
     assert response.status_code == 200
     assert "最终动作" in response.text
     assert "触发策略" in response.text
+    assert "图表分析" in response.text
 
 
 def test_history_and_reviews_pages_render(tmp_path: Path, monkeypatch):
