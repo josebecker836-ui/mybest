@@ -60,3 +60,36 @@ def test_stock_detail_page_shows_final_action_and_triggered_strategies(tmp_path:
     assert response.status_code == 200
     assert "最终动作" in response.text
     assert "触发策略" in response.text
+
+
+def test_history_and_reviews_pages_render(tmp_path: Path, monkeypatch):
+    from app.db.init_db import init_db
+    from app.main import create_app
+    import app.web.routes as routes
+
+    db_path = tmp_path / "app.db"
+    init_db(db_path)
+    _seed_app_db(db_path)
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute(
+            """
+            insert into recommendation_reviews
+            (position_id, review_status, outcome_label, summary_text)
+            values (1, 'closed', 'positive', '测试复盘')
+            """
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    monkeypatch.setattr(routes, "load_settings", lambda: type("S", (), {"app_db_path": str(db_path)})())
+    client = TestClient(create_app())
+
+    history_response = client.get("/history")
+    assert history_response.status_code == 200
+    assert "历史推荐" in history_response.text
+
+    review_response = client.get("/reviews")
+    assert review_response.status_code == 200
+    assert "平仓复盘" in review_response.text

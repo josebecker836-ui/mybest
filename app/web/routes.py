@@ -78,6 +78,38 @@ def _stock_detail(stock_code: str):
         conn.close()
 
 
+def _history_rows():
+    settings = load_settings()
+    conn = sqlite3.connect(settings.app_db_path)
+    try:
+        rows = conn.execute(
+            """
+            select trade_date, stock_code, final_action, total_score, priority_rank, triggered_strategy_count
+            from daily_merged_recommendations
+            order by trade_date desc, priority_rank asc
+            """
+        ).fetchall()
+        return rows
+    finally:
+        conn.close()
+
+
+def _review_rows():
+    settings = load_settings()
+    conn = sqlite3.connect(settings.app_db_path)
+    try:
+        rows = conn.execute(
+            """
+            select position_id, review_status, outcome_label, summary_text
+            from recommendation_reviews
+            order by id desc
+            """
+        ).fetchall()
+        return rows
+    finally:
+        conn.close()
+
+
 @router.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
     trade_date, recommendations = _latest_recommendations()
@@ -101,5 +133,27 @@ def stock_detail(request: Request, stock_code: str):
             "stock_code": stock_code,
             "merged": merged,
             "raw_rows": raw_rows,
+        },
+    )
+
+
+@router.get("/history", response_class=HTMLResponse)
+def history_page(request: Request):
+    return templates.TemplateResponse(
+        "history.html",
+        {
+            "request": request,
+            "history_rows": _history_rows(),
+        },
+    )
+
+
+@router.get("/reviews", response_class=HTMLResponse)
+def reviews_page(request: Request):
+    return templates.TemplateResponse(
+        "reviews.html",
+        {
+            "request": request,
+            "review_rows": _review_rows(),
         },
     )

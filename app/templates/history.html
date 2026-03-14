@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h2>历史推荐</h2>
+</section>
+
+<section class="detail-block">
+  <table>
+    <thead>
+      <tr>
+        <th>交易日</th>
+        <th>股票</th>
+        <th>动作</th>
+        <th>分数</th>
+        <th>优先级</th>
+        <th>命中策略数</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in history_rows %}
+      <tr>
+        <td>{{ row[0] }}</td>
+        <td>{{ row[1] }}</td>
+        <td>{{ row[2] }}</td>
+        <td>{{ "%.2f"|format(row[3]) }}</td>
+        <td>{{ row[4] }}</td>
+        <td>{{ row[5] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

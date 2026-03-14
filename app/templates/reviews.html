@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h2>平仓复盘</h2>
+</section>
+
+<section class="detail-block">
+  <table>
+    <thead>
+      <tr>
+        <th>Position ID</th>
+        <th>状态</th>
+        <th>结果</th>
+        <th>总结</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in review_rows %}
+      <tr>
+        <td>{{ row[0] }}</td>
+        <td>{{ row[1] }}</td>
+        <td>{{ row[2] }}</td>
+        <td>{{ row[3] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
