@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+from types import SimpleNamespace
+
+import pandas as pd
+
+
+def _build_market_db(db_path: Path) -> None:
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute(
+            "create table stock_basic (ts_code text primary key, name text, exchange text, list_status text, market text)"
+        )
+        conn.execute(
+            "create table stock_daily (ts_code text, trade_date text, open real, close real, high real, low real, vol real, amount real)"
+        )
+        conn.execute(
+            "create table daily_basic (ts_code text, trade_date text, turnover_rate real, volume_ratio real)"
+        )
+        conn.execute(
+            "insert into stock_basic (ts_code, name, exchange, list_status, market) values ('000001.SZ', '平安银行', 'SZSE', 'L', '主板')"
+        )
+        rows = []
+        basic_rows = []
+        price = 10.0
+        trade_dates = pd.bdate_range("2025-12-01", periods=90)
+        for trade_day in trade_dates:
+            trade_date = trade_day.strftime("%Y%m%d")
+            price = price * 1.01
+            prev = price / 1.01
+            rows.append(("000001.SZ", trade_date, prev * 0.995, price, price * 1.01, prev * 0.99, 1000000.0, 5000000.0))
+            basic_rows.append(("000001.SZ", trade_date, 2.0, 1.2))
+        conn.executemany("insert into stock_daily values (?, ?, ?, ?, ?, ?, ?, ?)", rows)
+        conn.executemany("insert into daily_basic values (?, ?, ?, ?)", basic_rows)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def test_daily_job_updates_data_runs_strategies_and_pushes(tmp_path: Path, monkeypatch):
+    from app.db.init_db import init_db
+    from scripts import run_daily_job as mod
+
+    market_db = tmp_path / "market.db"
+    app_db = tmp_path / "app.db"
+    _build_market_db(market_db)
+    init_db(app_db)
+
+    fake_settings = SimpleNamespace(
+        market_db_path=str(market_db),
+        app_db_path=str(app_db),
+        feishu_webhook="",
+    )
+
+    project_root = Path(mod.__file__).resolve().parents[1]
+    copied_script = project_root / "integrations" / "market_data" / "copied_update_data.py"
+    copied_script.parent.mkdir(parents=True, exist_ok=True)
+    copied_script.write_text("print('ok')\n", encoding="utf-8")
+
+    monkeypatch.setattr(mod, "load_settings", lambda: fake_settings)
+    monkeypatch.setattr(mod, "run_market_update", lambda path: (True, "ok"))
+    monkeypatch.setattr(mod.FeishuClient, "send_batches", lambda self, batches: len(list(batches)))
+
+    result = mod.run_daily_job()
+    assert result["update_ok"] is True
+    assert result["raw_signal_count"] >= 1
+    assert result["merged_count"] >= 1

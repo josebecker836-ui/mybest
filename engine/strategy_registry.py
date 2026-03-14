@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 
 @dataclass
@@ -13,6 +14,9 @@ class StrategyDefinition:
     sell_rule_text: str
     enabled: bool
     priority_weight: float
+    buy_kind: str = ""
+    sell_kind: str = ""
+    params: dict[str, Any] | None = None
 
 
 class StrategyRegistry:

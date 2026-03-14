@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h2>今日推荐</h2>
+  <p>最新交易日：{{ trade_date or "暂无数据" }}</p>
+</section>
+
+<section class="cards">
+  {% for item in recommendations %}
+  <article class="card">
+    <div class="card-top">
+      <strong>#{{ item.priority_rank }} {{ item.stock_code }}</strong>
+      <span class="badge">{{ item.final_action }}</span>
+    </div>
+    <p>命中策略数：{{ item.triggered_strategy_count }}</p>
+    <p>合并分数：{{ "%.2f"|format(item.total_score) }}</p>
+    <p>风险等级：{{ item.risk_level }}</p>
+    <p>{{ item.merge_reason }}</p>
+    <a href="/stocks/{{ item.stock_code }}">查看详情</a>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

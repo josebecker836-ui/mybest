@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h2>股票详情：{{ stock_code }}</h2>
+</section>
+
+{% if merged %}
+<section class="detail-block">
+  <h3>最终动作</h3>
+  <p>交易日：{{ merged[0] }}</p>
+  <p>动作：{{ merged[2] }}</p>
+  <p>合并分数：{{ "%.2f"|format(merged[3]) }}</p>
+  <p>风险等级：{{ merged[5] }}</p>
+  <p>命中策略数：{{ merged[7] }}</p>
+  <p>原因：{{ merged[4] }}</p>
+</section>
+{% endif %}
+
+<section class="detail-block">
+  <h3>触发策略</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>交易日</th>
+        <th>策略</th>
+        <th>动作</th>
+        <th>分数</th>
+        <th>原因</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in raw_rows %}
+      <tr>
+        <td>{{ row[0] }}</td>
+        <td>{{ row[1] }}</td>
+        <td>{{ row[2] }}</td>
+        <td>{{ "%.2f"|format(row[3]) }}</td>
+        <td>{{ row[4] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

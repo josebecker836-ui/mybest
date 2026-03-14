@@ -1,7 +1,14 @@
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from app.db.init_db import init_db
 
 
 DEFAULT_UPDATE_SCRIPT_SOURCE = Path(r"D:/APP/D/update_data_60days.py")
@@ -30,11 +37,13 @@ def bootstrap_project(
 
     copied_script = root / "integrations" / "market_data" / "copied_update_data.py"
     copied_db = root / "data" / "market" / "local_stock_data.db"
+    app_db = root / "data" / "app" / "app_state.db"
 
     shutil.copy2(update_script_source, copied_script)
     shutil.copy2(market_db_source, copied_db)
+    init_db(app_db)
     return root
 
 
 if __name__ == "__main__":
-    bootstrap_project(Path(__file__).resolve().parents[1])
+    bootstrap_project(PROJECT_ROOT)
