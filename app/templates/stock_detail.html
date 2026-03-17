@@ -2,44 +2,229 @@
 
 {% block content %}
 <section class="hero">
-  <h2>股票详情：{{ stock_code }}</h2>
+  <h2>股票详情：{{ detail.stock_code }}</h2>
+  {% if detail.stock_name %}
+  <p class="hero-subtitle">{{ detail.stock_name }}</p>
+  {% endif %}
 </section>
 
-{% if merged %}
 <section class="detail-block">
-  <h3>最终动作</h3>
-  <p>交易日：{{ merged[0] }}</p>
-  <p>动作：{{ merged[2] }}</p>
-  <p>合并分数：{{ "%.2f"|format(merged[3]) }}</p>
-  <p>风险等级：{{ merged[5] }}</p>
-  <p>命中策略数：{{ merged[7] }}</p>
-  <p>原因：{{ merged[4] }}</p>
+  <h3>决策总览</h3>
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span class="summary-label">交易日</span>
+      <strong>{{ detail.summary.trade_date }}</strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">最终动作</span>
+      <strong>{{ detail.summary.final_action }}</strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">合并分数</span>
+      <strong>{{ detail.summary.total_score }}</strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">风险等级</span>
+      <strong>{{ detail.summary.risk_level }}</strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">优先级</span>
+      <strong>{{ detail.summary.priority_rank }}</strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">命中策略数</span>
+      <strong>{{ detail.summary.triggered_strategy_count }}</strong>
+    </div>
+  </div>
+  <p class="detail-note">{{ detail.summary.merge_reason }}</p>
+</section>
+
+{% if detail.quality_panel.has_quality_context %}
+<section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h3>执行判断</h3>
+      <p class="detail-note">这里展示质量闸门对这次推荐的最终放行、观察或拦截结论。</p>
+    </div>
+  </div>
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span class="summary-label">质量分层</span>
+      <strong>{{ detail.quality_panel.quality_status_label }}</strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">执行优先分</span>
+      <strong>{{ "%.1f"|format(detail.quality_panel.execution_score) }}</strong>
+    </div>
+  </div>
+  <p class="detail-note">{{ detail.quality_panel.quality_summary or "暂无质量说明。" }}</p>
+
+  <h4>质量规则命中</h4>
+  {% if detail.quality_panel.rule_outcomes %}
+  <ul class="analysis-list">
+    {% for item in detail.quality_panel.rule_outcomes %}
+    <li>{{ item.rule_title }}：{{ item.message }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="detail-note">暂无规则命中明细。</p>
+  {% endif %}
+
+  {% if detail.quality_panel.risk_flags %}
+  <p class="detail-note">风险标记：{{ detail.quality_panel.risk_flags | join(" / ") }}</p>
+  {% endif %}
 </section>
 {% endif %}
 
 <section class="detail-block">
-  <h3>触发策略</h3>
+  <h3>推荐后表现</h3>
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span class="summary-label">当前状态</span>
+      <strong><span class="status-pill {{ detail.lifecycle_summary.status_class }}">{{ detail.lifecycle_summary.status_label }}</span></strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">当前/最终收益</span>
+      <strong>{{ detail.lifecycle_summary.return_pct }}</strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">最大回撤</span>
+      <strong>{{ detail.lifecycle_summary.max_drawdown_pct }}</strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">最大冲高</span>
+      <strong>{{ detail.lifecycle_summary.max_runup_pct }}</strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">持有天数</span>
+      <strong>{{ detail.lifecycle_summary.holding_days }}</strong>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">复盘结果</span>
+      <strong>{{ detail.lifecycle_summary.review_outcome_label }}</strong>
+    </div>
+  </div>
+  <p class="detail-note">这一栏是推荐发出后的真实跟踪结果，不只是当天触发了哪些策略。</p>
+</section>
+
+<section class="detail-block">
+  <h3>策略对比榜</h3>
   <table>
     <thead>
       <tr>
-        <th>交易日</th>
         <th>策略</th>
-        <th>动作</th>
-        <th>分数</th>
-        <th>原因</th>
+        <th>优先级</th>
+        <th>状态</th>
+        <th>买入点</th>
+        <th>卖出点</th>
+        <th>理由</th>
       </tr>
     </thead>
     <tbody>
-      {% for row in raw_rows %}
+      {% for row in detail.strategies %}
       <tr>
-        <td>{{ row[0] }}</td>
-        <td>{{ row[1] }}</td>
-        <td>{{ row[2] }}</td>
-        <td>{{ "%.2f"|format(row[3]) }}</td>
-        <td>{{ row[4] }}</td>
+        <td>
+          <strong>{{ row.strategy_name }}</strong>
+          {% if row.is_triggered %}
+          <div class="strategy-kind">已触发</div>
+          {% else %}
+          <div class="strategy-kind">未触发</div>
+          {% endif %}
+        </td>
+        <td>{{ "%.2f"|format(row.priority_weight) }}</td>
+        <td><span class="status-pill {{ row.status_class }}">{{ row.status }}</span></td>
+        <td>{{ row.buy_rule_text }}</td>
+        <td>{{ row.sell_rule_text }}</td>
+        <td>
+          <div>{{ row.reason_text }}</div>
+          <div class="strategy-kind">理由分数：{{ row.reason_score }}</div>
+        </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+</section>
+
+<section class="detail-block">
+  <h3>图表解读</h3>
+  {% if detail.chart_explanations %}
+  <ul class="analysis-list">
+    {% for line in detail.chart_explanations %}
+    <li>{{ line }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="detail-note">暂无图表数据</p>
+  {% endif %}
+  <div id="stock-chart" style="height: 420px;"></div>
+  <script id="chart-payload" type="application/json">{{ detail.chart_payload_json|safe }}</script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <script src="/static/js/charts.js"></script>
+</section>
+
+<section class="detail-block">
+  <h3>历史同票记录</h3>
+  {% if detail.recommendation_history %}
+  <table>
+    <thead>
+      <tr>
+        <th>开仓日</th>
+        <th>动作</th>
+        <th>策略组合</th>
+        <th>状态</th>
+        <th>持有天数</th>
+        <th>收益</th>
+        <th>最大回撤</th>
+        <th>结果</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in detail.recommendation_history %}
+      <tr>
+        <td>{{ row.open_trade_date }}</td>
+        <td>{{ row.open_action }}</td>
+        <td>{{ row.strategy_bundle }}</td>
+        <td><span class="status-pill {{ row.status_class }}">{{ row.status_label }}</span></td>
+        <td>{{ row.holding_days }}</td>
+        <td>{{ row.return_pct }}</td>
+        <td>{{ row.max_drawdown_pct }}</td>
+        <td>{{ row.review_outcome_label }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="detail-note">暂无历史同票记录。</p>
+  {% endif %}
+</section>
+
+<section class="detail-block">
+  <h3>关联回顾</h3>
+  {% if detail.related_history %}
+  <table>
+    <thead>
+      <tr>
+        <th>交易日</th>
+        <th>动作</th>
+        <th>分数</th>
+        <th>命中策略数</th>
+        <th>记录</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in detail.related_history %}
+      <tr>
+        <td>{{ row.trade_date }}</td>
+        <td>{{ row.final_action }}</td>
+        <td>{{ row.total_score }}</td>
+        <td>{{ row.triggered_strategy_count }}</td>
+        <td>{{ row.merge_reason }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="detail-note">暂无关联历史。</p>
+  {% endif %}
 </section>
 {% endblock %}

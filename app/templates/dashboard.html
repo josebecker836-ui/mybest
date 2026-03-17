@@ -1,24 +1,234 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="hero">
-  <h2>今日推荐</h2>
-  <p>最新交易日：{{ trade_date or "暂无数据" }}</p>
+<section class="execution-hero">
+  <div class="execution-hero__content">
+    <p class="execution-hero__eyebrow">最新交易日：{{ dashboard_view.trade_date or "暂无数据" }}</p>
+    <h2>{{ dashboard_view.hero_summary.page_title }}</h2>
+    <p class="execution-hero__headline">{{ dashboard_view.hero_summary.headline }}</p>
+    <p class="hero-subtitle">{{ dashboard_view.hero_summary.subheadline }}</p>
+    <a class="execution-hero__cta" href="{{ dashboard_view.hero_summary.cta_url }}">
+      {{ dashboard_view.hero_summary.cta_label }}
+    </a>
+  </div>
+  <div class="execution-hero__stats">
+    <article class="summary-card">
+      <span class="summary-label">今日状态</span>
+      <strong>{{ dashboard_view.hero_summary.status_label }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">推荐数量</span>
+      <strong>{{ dashboard_view.hero_summary.recommendation_count }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">买入/加仓</span>
+      <strong>{{ dashboard_view.hero_summary.buy_like_count }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">卖出/减仓</span>
+      <strong>{{ dashboard_view.hero_summary.sell_like_count }}</strong>
+    </article>
+  </div>
 </section>
 
-<section class="cards">
-  {% for item in recommendations %}
-  <article class="card">
-    <div class="card-top">
-      <strong>#{{ item.priority_rank }} {{ item.stock_code }}</strong>
-      <span class="badge">{{ item.final_action }}</span>
+{% if dashboard_view.top_actions %}
+<section id="top-actions" class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h3>今日先处理</h3>
+      <p class="hero-subtitle">按主流程优先级展示，不在首页二次重排。</p>
     </div>
-    <p>命中策略数：{{ item.triggered_strategy_count }}</p>
-    <p>合并分数：{{ "%.2f"|format(item.total_score) }}</p>
-    <p>风险等级：{{ item.risk_level }}</p>
-    <p>{{ item.merge_reason }}</p>
-    <a href="/stocks/{{ item.stock_code }}">查看详情</a>
-  </article>
-  {% endfor %}
+  </div>
+  <div class="execution-top-grid">
+    {% for item in dashboard_view.top_actions %}
+    <article class="execution-card">
+      <div class="card-top">
+        <strong>#{{ item.priority_rank }} {{ item.stock_code }} {{ item.stock_name }}</strong>
+        <span class="status-pill {{ item.action_class }}">{{ item.final_action }}</span>
+      </div>
+      <p>{{ item.summary_reason }}</p>
+      <p class="action-meta">
+        {% if item.triggered_strategy_count >= 2 %}
+        同时命中 {{ item.triggered_strategy_count }} 条策略
+        {% else %}
+        命中 {{ item.triggered_strategy_count }} 条策略
+        {% endif %}
+        | 执行优先分：{{ "%.1f"|format(item.execution_score) }}
+        | 综合分：{{ "%.1f"|format(item.total_score) }}
+      </p>
+      <p class="action-meta">质量分层：{{ item.quality_status_label }} | 风险：{{ item.risk_level }}</p>
+      <p class="action-meta">策略标签：{{ item.strategy_tags | join(" / ") if item.strategy_tags else "暂无标签" }}</p>
+      <a href="{{ item.detail_url }}">查看详情</a>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if dashboard_view.action_groups %}
+<section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h3>按动作分组</h3>
+      <p class="hero-subtitle">帮助你快速判断今天市场更偏向买入、卖出还是观察。</p>
+    </div>
+  </div>
+  <div class="execution-group-list">
+    {% for group in dashboard_view.action_groups %}
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>{{ group.action_label }}</strong>
+        <span class="badge">{{ group.count }} 只</span>
+      </div>
+      <p class="detail-note">{{ group.group_summary }}</p>
+      {% for item in group["items"] %}
+      <div class="execution-group__item">
+        <span>#{{ item.priority_rank }} {{ item.stock_code }} {{ item.stock_name }}</span>
+        <span class="status-pill {{ item.action_class }}">{{ item.final_action }}</span>
+      </div>
+      {% endfor %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if dashboard_view.formal_recommendations %}
+<section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h3>今日正式推荐</h3>
+      <p class="hero-subtitle">通过质量闸门放行、可以优先进入盘前执行清单的标的。</p>
+    </div>
+  </div>
+  <div class="execution-top-grid">
+    {% for item in dashboard_view.formal_recommendations %}
+    <article class="execution-card">
+      <div class="card-top">
+        <strong>#{{ item.priority_rank }} {{ item.stock_code }} {{ item.stock_name }}</strong>
+        <span class="status-pill {{ item.action_class }}">{{ item.quality_status_label }}</span>
+      </div>
+      <p>{{ item.quality_summary or item.summary_reason }}</p>
+      <p class="action-meta">执行优先分：{{ "%.1f"|format(item.execution_score) }} | 最终动作：{{ item.final_action }}</p>
+      {% if item.quality_reasons %}
+      <p class="detail-note">
+        规则命中：{{ item.quality_reasons | map(attribute="rule_title") | join(" / ") }}
+      </p>
+      {% endif %}
+      <a href="{{ item.detail_url }}">查看详情</a>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if dashboard_view.watch_pool %}
+<section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h3>今日观察池</h3>
+      <p class="hero-subtitle">有信号但需要等回踩、确认或进一步观察的标的。</p>
+    </div>
+  </div>
+  <div class="execution-top-grid">
+    {% for item in dashboard_view.watch_pool %}
+    <article class="execution-card">
+      <div class="card-top">
+        <strong>#{{ item.priority_rank }} {{ item.stock_code }} {{ item.stock_name }}</strong>
+        <span class="status-pill action-watch">{{ item.quality_status_label }}</span>
+      </div>
+      <p>{{ item.quality_summary or item.summary_reason }}</p>
+      <p class="action-meta">执行优先分：{{ "%.1f"|format(item.execution_score) }} | 最终动作：{{ item.final_action }}</p>
+      {% if item.risk_flags %}
+      <p class="detail-note">风险标记：{{ item.risk_flags | join(" / ") }}</p>
+      {% endif %}
+      <a href="{{ item.detail_url }}">查看详情</a>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if dashboard_view.blocked_summary["count"] %}
+<section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h3>被拦截摘要</h3>
+      <p class="hero-subtitle">这些标的触发了风控或质量规则，不进入正式推荐。</p>
+    </div>
+    <span class="badge">{{ dashboard_view.blocked_summary["count"] }} 只</span>
+  </div>
+  <div class="execution-group-list">
+    {% for item in dashboard_view.blocked_summary["items"] %}
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>{{ item.stock_code }} {{ item.stock_name }}</strong>
+        <span class="status-pill action-sell">{{ item.quality_status_label }}</span>
+      </div>
+      <p class="detail-note">{{ item.quality_summary or item.summary_reason }}</p>
+      <p class="action-meta">执行优先分：{{ "%.1f"|format(item.execution_score) }} | 最终动作：{{ item.final_action }}</p>
+      {% if item.quality_reasons %}
+      <p class="detail-note">
+        拦截规则：{{ item.quality_reasons | map(attribute="rule_title") | join(" / ") }}
+      </p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="detail-block execution-runtime-digest">
+  <div class="section-heading">
+    <div>
+      <h3>今日运行摘要</h3>
+      <p class="hero-subtitle">{{ dashboard_view.runtime_digest.headline }}</p>
+    </div>
+    <a href="{{ dashboard_view.runtime_digest.ops_url }}">查看运行控制台</a>
+  </div>
+  <div class="summary-grid">
+    <article class="summary-card">
+      <span class="summary-label">今日诊断</span>
+      <strong>{{ dashboard_view.runtime_digest.status_label }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">阻塞阶段</span>
+      <strong>{{ dashboard_view.runtime_digest.blocking_stage_label }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">最新交易日</span>
+      <strong>{{ dashboard_view.runtime_digest.latest_trade_date or "暂无数据" }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">最新运行日</span>
+      <strong>{{ dashboard_view.runtime_digest.latest_run_date or "暂无记录" }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">今日推荐数量</span>
+      <strong>{{ dashboard_view.runtime_digest.today_recommendation_count }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">今日推送批次数</span>
+      <strong>{{ dashboard_view.runtime_digest.today_push_batch_count }}</strong>
+    </article>
+  </div>
+  <p class="detail-note">最近异常：{{ dashboard_view.runtime_digest.recent_error or "最近无异常" }}</p>
+</section>
+
+<section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h3>快速入口</h3>
+      <p class="hero-subtitle">需要深入看原因、历史或复盘时，从这里继续。</p>
+    </div>
+  </div>
+  <div class="execution-links">
+    {% for item in dashboard_view.quick_links %}
+    <a class="execution-link-card" href="{{ item.url }}">
+      <strong>{{ item.label }}</strong>
+      <p>{{ item.description }}</p>
+    </a>
+    {% endfor %}
+  </div>
 </section>
 {% endblock %}

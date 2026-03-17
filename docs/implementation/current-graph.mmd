@@ -1,0 +1,42 @@
+flowchart TD
+    T-001["T-001: Settle the approved PRD and execution artifacts"]:::done
+    T-002["T-002: Build the standalone app skeleton, copied assets, and core persistence"]:::done
+    T-001 --> T-002
+    T-003["T-003: Deliver strategy execution, merge, lifecycle, and operator surfaces"]:::done
+    T-002 --> T-003
+    T-004["T-004: Eliminate current FastAPI, Starlette, and httpx deprecation warnings"]:::done
+    T-003 --> T-004
+    T-005["T-005: Guard the daily job when market data updates fail"]:::done
+    T-004 --> T-005
+    T-006["T-006: Improve recommendation precision and duplicate protection"]:::done
+    T-005 --> T-006
+    T-007["T-007: Deepen stock detail explanations and strategy comparison visuals"]:::done
+    T-006 --> T-007
+    T-008["T-008: Harden runtime path resolution and first-run dashboard startup"]:::done
+    T-007 --> T-008
+    T-009["T-009: Split market update, strategy scan, and push into an explicit daily runtime pipeline"]:::done
+    T-008 --> T-009
+    T-010["T-010: Polish cross-machine deployment and operator runbook"]:::done
+    T-009 --> T-010
+    T-011["T-011: Add operator-facing runtime visibility and lightweight deployment packaging"]:::done
+    T-010 --> T-011
+    T-012["T-012: Add runtime diagnosis and market-data freshness blocking"]:::done
+    T-011 --> T-012
+    T-013["T-013: Enhance history, stock-detail, and review analytics surfaces"]:::done
+    T-012 --> T-013
+    T-014["T-014: Rebuild the homepage into a decision-first execution dashboard"]:::done
+    T-013 --> T-014
+    T-015["T-015: Upgrade Feishu push into an overview plus detail snapshot flow"]:::done
+    T-014 --> T-015
+    T-016["T-016: Package the current project as a V1 release candidate"]:::done
+    T-015 --> T-016
+    T-017["T-017: Add weekly strategy evaluation and managed Top10 adjustment workflow"]:::done
+    T-016 --> T-017
+    T-018["T-018: Add recommendation quality gating and execution-priority ranking"]:::done
+    T-017 --> T-018
+    classDef todo fill:#f3f4f6,stroke:#6b7280,color:#111827;
+    classDef active fill:#dbeafe,stroke:#2563eb,color:#1e3a8a;
+    classDef done fill:#dcfce7,stroke:#16a34a,color:#166534;
+    classDef blocked fill:#fee2e2,stroke:#dc2626,color:#7f1d1d;
+    classDef review fill:#fef3c7,stroke:#d97706,color:#78350f;
+    classDef conflict fill:#fce7f3,stroke:#db2777,color:#831843;

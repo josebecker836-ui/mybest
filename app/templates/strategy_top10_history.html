@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h2>策略调整历史</h2>
+      <p class="hero-subtitle">按确认时间回看每次 Top10 调整建议。</p>
+    </div>
+  </div>
+
+  {% for item in history_view.decision_rows %}
+  <article class="execution-card">
+    <div class="card-top">
+      <strong>快照 #{{ item.snapshot_id }} {{ item.decision_status_label }}</strong>
+      <span>{{ item.confirmed_at or "待确认" }}</span>
+    </div>
+    <p>{{ item.change_summary }}</p>
+    <p class="detail-note">{{ item.decision_note }}</p>
+    <p class="detail-note">换入：{{ item.add_names | join(" / ") if item.add_names else "无" }}</p>
+    <p class="detail-note">换出：{{ item.drop_names | join(" / ") if item.drop_names else "无" }}</p>
+
+    <div class="execution-group-list">
+      {% for followup in item.followups %}
+      <article class="execution-group">
+        <div class="card-top">
+          <strong>{{ followup.window_label }}</strong>
+          <span class="badge">{{ followup.sample_count }} 条</span>
+        </div>
+        <p>{{ followup.summary_text }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

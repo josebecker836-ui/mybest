@@ -128,6 +128,7 @@ def _load_stock_frame(conn: sqlite3.Connection, stock_code: str, trade_date: str
     frame["ma60"] = frame["close"].rolling(60).mean()
     frame["close_max20"] = frame["close"].rolling(20).max()
     frame["close_min20"] = frame["close"].rolling(20).min()
+    frame["ret_3"] = frame["close"].pct_change(3).fillna(0.0)
     frame["ret_20"] = frame["close"].pct_change(20).fillna(0.0)
     frame["ma20_slope"] = frame["ma20"].pct_change(5).replace([np.inf, -np.inf], np.nan).fillna(0.0)
 
@@ -204,6 +205,13 @@ def _build_signal(strategy: StrategyDefinition, stock_code: str, stock_name: str
     features = {
         "close": float(latest["close"]),
         "p_change": float(latest["p_change"]),
+        "trend_above_ma20": bool(
+            pd.notna(latest["ma20"]) and float(latest["close"]) >= float(latest["ma20"])
+        ),
+        "trend_above_ma60": bool(
+            pd.notna(latest["ma60"]) and float(latest["close"]) >= float(latest["ma60"])
+        ),
+        "recent_return_3d": float(latest["ret_3"]),
         "ret_20": float(latest["ret_20"]),
         "ma20_slope": float(latest["ma20_slope"]),
         "atr14": float(latest["atr14"]),

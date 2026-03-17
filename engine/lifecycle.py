@@ -56,6 +56,51 @@ def load_open_positions(app_db_path: str | Path) -> dict[str, RecommendationPosi
         conn.close()
 
 
+def load_effective_open_positions(
+    app_db_path: str | Path,
+    trade_date: str,
+) -> dict[str, RecommendationPositionState]:
+    conn = sqlite3.connect(str(app_db_path))
+    try:
+        rows = conn.execute(
+            """
+            select id, stock_code, stock_name, strategy_bundle, open_trade_date, open_action, open_price,
+                   current_status, close_trade_date, close_action, close_price, close_reason, is_closed
+            from recommendation_positions
+            where open_trade_date < ?
+              and (
+                    is_closed = 0
+                    or close_trade_date = ''
+                    or close_trade_date is null
+                    or close_trade_date >= ?
+                  )
+            """
+            ,
+            (trade_date, trade_date),
+        ).fetchall()
+        result = {}
+        for row in rows:
+            state = RecommendationPositionState(
+                id=row[0],
+                stock_code=row[1],
+                stock_name=row[2],
+                strategy_bundle=row[3],
+                open_trade_date=row[4],
+                open_action=row[5],
+                open_price=float(row[6]),
+                current_status=row[7],
+                close_trade_date=row[8] or "",
+                close_action=row[9] or "",
+                close_price=float(row[10] or 0.0),
+                close_reason=row[11] or "",
+                is_closed=bool(row[12]),
+            )
+            result[state.stock_code] = state
+        return result
+    finally:
+        conn.close()
+
+
 def upsert_position(
     app_db_path: str | Path,
     stock_code: str,

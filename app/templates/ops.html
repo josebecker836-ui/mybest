@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h2>运行控制台</h2>
+  <p class="hero-subtitle">集中查看每日任务状态、数据库产出和手动补跑入口。</p>
+</section>
+
+<section class="ops-shell">
+  {% if runtime_view.diagnosis %}
+  <article class="detail-block diagnosis-card {{ runtime_view.diagnosis.severity_class }}">
+    <div class="card-top">
+      <div>
+        <p class="diagnosis-kicker">运行诊断</p>
+        <h3>{{ runtime_view.diagnosis.diagnosis_label }}</h3>
+      </div>
+      <span class="status-pill {{ runtime_view.diagnosis.severity_class }}">{{ runtime_view.diagnosis.severity_label }}</span>
+    </div>
+    <p class="detail-note">{{ runtime_view.diagnosis.recommended_action }}</p>
+    <div class="diagnosis-grid">
+      <p><strong>阻塞阶段</strong>：{{ runtime_view.diagnosis.blocking_stage_label }}</p>
+      <p><strong>应有交易日</strong>：{{ runtime_view.diagnosis.expected_trade_date or "暂无记录" }}</p>
+      <p><strong>行情最新交易日</strong>：{{ runtime_view.diagnosis.market_latest_trade_date or "暂无记录" }}</p>
+      <p><strong>新鲜度置信度</strong>：{{ runtime_view.diagnosis.freshness_confidence_label }}</p>
+      <p><strong>推荐数量</strong>：{{ runtime_view.diagnosis.recommendation_count }}</p>
+      <p><strong>推送批次</strong>：{{ runtime_view.diagnosis.push_progress }}</p>
+    </div>
+  </article>
+  {% endif %}
+
+  <article class="detail-block ops-panel">
+    <h3>今日任务状态</h3>
+    <table class="ops-table">
+      <thead>
+        <tr>
+          <th>任务</th>
+          <th>任务编码</th>
+          <th>状态</th>
+          <th>交易日期</th>
+          <th>更新时间</th>
+          <th>说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in runtime_view.today_jobs %}
+        <tr>
+          <td>{{ item.job_label }}</td>
+          <td><code>{{ item.job_name }}</code></td>
+          <td><span class="status-pill {{ item.status_class }}">{{ item.label }}</span></td>
+          <td>{{ item.trade_date or "-" }}</td>
+          <td>{{ item.updated_at or "-" }}</td>
+          <td>{{ item.message or "-" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </article>
+
+  <div class="ops-grid">
+    <article class="detail-block ops-panel">
+      <h3>运行总览</h3>
+      <p class="ops-meta">服务状态：{{ runtime_view.overview.service_status }}</p>
+      <p class="ops-meta">数据模式：{{ runtime_view.overview.data_mode }}</p>
+      <p class="ops-meta">最新运行日：{{ runtime_view.overview.latest_run_date or "暂无记录" }}</p>
+      <p class="ops-meta">最新交易日：{{ runtime_view.overview.latest_trade_date or "暂无记录" }}</p>
+      <p class="ops-meta">行情更新计划：{{ runtime_view.overview.schedule.market_update_time }}</p>
+      <p class="ops-meta">策略扫描计划：{{ runtime_view.overview.schedule.strategy_scan_time }}</p>
+      <p class="ops-meta">飞书推送计划：{{ runtime_view.overview.schedule.daily_push_time }}</p>
+    </article>
+
+    <article class="detail-block ops-panel">
+      <h3>数据与产出快照</h3>
+      <p class="ops-meta">今日推荐数量：{{ runtime_view.outputs.today_recommendation_count }}</p>
+      <p class="ops-meta">今日推送批次数：{{ runtime_view.outputs.today_push_batch_count }}</p>
+      <p class="ops-meta">行情数据库：{{ runtime_view.paths.market_db_path }}</p>
+      <p class="ops-meta">应用数据库：{{ runtime_view.paths.app_db_path }}</p>
+      <p class="ops-meta">行情库是否存在：{{ "是" if runtime_view.paths.market_db_exists else "否" }}</p>
+      <p class="ops-meta">应用库是否存在：{{ "是" if runtime_view.paths.app_db_exists else "否" }}</p>
+    </article>
+  </div>
+
+  {% if runtime_view.recent_error %}
+  <article class="detail-block warning-panel">
+    <strong>最近异常</strong>
+    <p>{{ runtime_view.recent_error }}</p>
+  </article>
+  {% endif %}
+
+  <article class="detail-block ops-panel">
+    <h3>手动操作</h3>
+    <div class="manual-actions">
+      {% for item in runtime_view.manual_actions %}
+      <section class="action-card">
+        <strong>{{ item.label }}</strong>
+        <p class="action-meta">接口：<code>{{ item.endpoint }}</code></p>
+        <p class="action-meta">方法：{{ item.method }}</p>
+        <form class="manual-action-form" action="{{ item.endpoint }}" method="post">
+          <button type="submit">立即执行</button>
+        </form>
+      </section>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+{% endblock %}
