@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h2>策略评估总览</h2>
+      {% if overview_view %}
+      <p class="hero-subtitle">{{ overview_view.headline }}</p>
+      {% else %}
+      <p class="hero-subtitle">暂无可用的周度策略评估结果。</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if overview_view %}
+  <div class="summary-grid">
+    <article class="summary-card">
+      <span class="summary-label">评估区间</span>
+      <strong>{{ run.window_start }} - {{ run.window_end }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">运行日期</span>
+      <strong>{{ run.run_date }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">调整建议</span>
+      <strong>{{ overview_view.change_summary }}</strong>
+    </article>
+  </div>
+
+  <p class="detail-note">{{ overview_view.summary_text }}</p>
+
+  <div class="execution-group-list">
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>当前生效 Top10</strong>
+        <span class="badge">{{ overview_view.active_top10 | length }} 条</span>
+      </div>
+      {% for item in overview_view.active_top10 %}
+      <div class="execution-group__item">
+        <span>{{ item.strategy_name }}</span>
+        <span>{{ item.rank_summary }}</span>
+      </div>
+      {% endfor %}
+    </article>
+
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>本周候选 Top10</strong>
+        <span class="badge">{{ overview_view.candidate_top10 | length }} 条</span>
+      </div>
+      {% for item in overview_view.candidate_top10 %}
+      <div class="execution-group__item">
+        <span>{{ item.strategy_name }}</span>
+        <span>{{ item.rank_summary }}</span>
+      </div>
+      {% endfor %}
+    </article>
+  </div>
+
+  {% if overview_view.risk_alerts %}
+  <div class="detail-block">
+    <div class="section-heading">
+      <div>
+        <h3>风险提醒</h3>
+      </div>
+    </div>
+    {% for item in overview_view.risk_alerts %}
+    <p class="detail-note">{{ item }}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

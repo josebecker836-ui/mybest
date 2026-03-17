@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h2>Top10 调整确认</h2>
+      <p class="hero-subtitle">{{ decision_view.headline }}</p>
+    </div>
+  </div>
+
+  <p class="detail-note">{{ decision_view.summary_text }}</p>
+  <p class="detail-note">人工确认后生效</p>
+
+  <div class="execution-group-list">
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>建议保留</strong>
+        <span class="badge">{{ decision_view.keep_rows | length }} 条</span>
+      </div>
+      {% for item in decision_view.keep_rows %}
+      <div class="execution-group__item">
+        <span>{{ item.strategy_name }}</span>
+        <span>{{ item.reason_summary }}</span>
+      </div>
+      {% endfor %}
+    </article>
+
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>建议换入</strong>
+        <span class="badge">{{ decision_view.add_rows | length }} 条</span>
+      </div>
+      {% for item in decision_view.add_rows %}
+      <div class="execution-group__item">
+        <span>{{ item.strategy_name }}</span>
+        <span>{{ item.reason_summary }}</span>
+      </div>
+      {% endfor %}
+    </article>
+
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>建议换出</strong>
+        <span class="badge">{{ decision_view.drop_rows | length }} 条</span>
+      </div>
+      {% for item in decision_view.drop_rows %}
+      <div class="execution-group__item">
+        <span>{{ item.strategy_name }}</span>
+        <span>{{ item.reason_summary }}</span>
+      </div>
+      {% endfor %}
+    </article>
+  </div>
+</section>
+{% endblock %}

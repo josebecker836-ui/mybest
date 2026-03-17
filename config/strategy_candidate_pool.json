@@ -1,0 +1,112 @@
+[
+  {
+    "strategy_id": "buy_two_day__sell_double_ma_5_60",
+    "strategy_name": "两连涨动量买入 + 5/60双均线死叉卖出",
+    "buy_rule_text": "昨天上涨、今天继续上涨且涨幅更强，次日买入。",
+    "sell_rule_text": "5日均线下穿60日均线形成死叉，次日卖出。",
+    "enabled": true,
+    "priority_weight": 1.0,
+    "buy_kind": "two_day",
+    "sell_kind": "double_ma",
+    "params": {"fast": 5, "slow": 60}
+  },
+  {
+    "strategy_id": "buy_week_month_default__sell_double_ma_5_60",
+    "strategy_name": "月度固定节奏买入 + 5/60双均线死叉卖出",
+    "buy_rule_text": "按月度执行日直接买入。",
+    "sell_rule_text": "5日均线下穿60日均线形成死叉，次日卖出。",
+    "enabled": true,
+    "priority_weight": 0.98,
+    "buy_kind": "month_trigger",
+    "sell_kind": "double_ma",
+    "params": {"fast": 5, "slow": 60}
+  },
+  {
+    "strategy_id": "buy_week_month_default__sell_close_atr",
+    "strategy_name": "月度固定节奏买入 + ATR利润保护止盈",
+    "buy_rule_text": "按月度执行日直接买入。",
+    "sell_rule_text": "从阶段高点回撤超过设定ATR阈值时次日止盈卖出。",
+    "enabled": true,
+    "priority_weight": 1.05,
+    "buy_kind": "month_trigger",
+    "sell_kind": "close_atr",
+    "params": {"close_atr_n": 1.5}
+  },
+  {
+    "strategy_id": "buy_week_month_default__sell_pre_atr",
+    "strategy_name": "月度固定节奏买入 + 单日大跌ATR止损",
+    "buy_rule_text": "按月度执行日直接买入。",
+    "sell_rule_text": "单日不利波动超过ATR阈值时次日止损卖出。",
+    "enabled": true,
+    "priority_weight": 0.95,
+    "buy_kind": "month_trigger",
+    "sell_kind": "pre_atr",
+    "params": {"pre_atr_n": 1.0}
+  },
+  {
+    "strategy_id": "buy_break_20__sell_double_ma_5_60",
+    "strategy_name": "20日向上突破买入 + 5/60双均线死叉卖出",
+    "buy_rule_text": "收盘创20日新高，次日买入。",
+    "sell_rule_text": "5日均线下穿60日均线形成死叉，次日卖出。",
+    "enabled": true,
+    "priority_weight": 0.93,
+    "buy_kind": "break_20",
+    "sell_kind": "double_ma",
+    "params": {"xd": 20, "fast": 5, "slow": 60}
+  },
+  {
+    "strategy_id": "buy_break_xdbk_20__sell_double_ma_5_60",
+    "strategy_name": "20日向上突破买入（XDBK版） + 5/60双均线死叉卖出",
+    "buy_rule_text": "收盘创20日新高，次日买入。",
+    "sell_rule_text": "5日均线下穿60日均线形成死叉，次日卖出。",
+    "enabled": true,
+    "priority_weight": 0.92,
+    "buy_kind": "break_20",
+    "sell_kind": "double_ma",
+    "params": {"xd": 20, "fast": 5, "slow": 60}
+  },
+  {
+    "strategy_id": "buy_two_day__sell_close_atr",
+    "strategy_name": "两连涨动量买入 + ATR利润保护止盈",
+    "buy_rule_text": "昨天上涨、今天继续上涨且涨幅更强，次日买入。",
+    "sell_rule_text": "从阶段高点回撤超过设定ATR阈值时次日止盈卖出。",
+    "enabled": true,
+    "priority_weight": 1.02,
+    "buy_kind": "two_day",
+    "sell_kind": "close_atr",
+    "params": {"close_atr_n": 1.5}
+  },
+  {
+    "strategy_id": "buy_wd_default__sell_double_ma_5_60",
+    "strategy_name": "日历胜率均值回复买入 + 5/60双均线死叉卖出",
+    "buy_rule_text": "昨日收跌、今日开盘偏弱且命中高胜率周几时买入。",
+    "sell_rule_text": "5日均线下穿60日均线形成死叉，次日卖出。",
+    "enabled": true,
+    "priority_weight": 0.9,
+    "buy_kind": "weekday_reversion",
+    "sell_kind": "double_ma",
+    "params": {"lookback_days": 40, "fast": 5, "slow": 60}
+  },
+  {
+    "strategy_id": "buy_break_20__sell_close_atr",
+    "strategy_name": "20日向上突破买入 + ATR利润保护止盈",
+    "buy_rule_text": "收盘创20日新高，次日买入。",
+    "sell_rule_text": "从阶段高点回撤超过设定ATR阈值时次日止盈卖出。",
+    "enabled": true,
+    "priority_weight": 0.97,
+    "buy_kind": "break_20",
+    "sell_kind": "close_atr",
+    "params": {"xd": 20, "close_atr_n": 1.5}
+  },
+  {
+    "strategy_id": "buy_break_xdbk_20__sell_close_atr",
+    "strategy_name": "20日向上突破买入（XDBK版） + ATR利润保护止盈",
+    "buy_rule_text": "收盘创20日新高，次日买入。",
+    "sell_rule_text": "从阶段高点回撤超过设定ATR阈值时次日止盈卖出。",
+    "enabled": true,
+    "priority_weight": 0.96,
+    "buy_kind": "break_20",
+    "sell_kind": "close_atr",
+    "params": {"xd": 20, "close_atr_n": 1.5}
+  }
+]

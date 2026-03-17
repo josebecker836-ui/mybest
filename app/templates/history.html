@@ -3,6 +3,39 @@
 {% block content %}
 <section class="hero">
   <h2>历史推荐</h2>
+  <p class="hero-subtitle">按推荐实例追踪状态、观察窗表现和后续复盘，避免同一只股票多次推荐被混在一起。</p>
+</section>
+
+<section class="detail-block">
+  <div class="analytics-overview-grid">
+    {% for card in history_view.overview_cards %}
+    <article class="analytics-card">
+      <p class="analytics-card__label">{{ card.label }}</p>
+      <strong class="analytics-card__value">{{ card.value }}</strong>
+      <p class="analytics-card__hint">{{ card.hint }}</p>
+    </article>
+    {% endfor %}
+  </div>
+
+  <section class="window-metrics-panel">
+    <div class="section-heading">
+      <div>
+        <h3>观察窗表现</h3>
+        <p class="detail-note">这里看的是已经拿到快照样本的窗口表现，能快速判断这些推荐在不同持有阶段的大概质量。</p>
+      </div>
+    </div>
+    <div class="window-metric-grid">
+      {% for row in history_view.window_metrics %}
+      <article class="window-metric-card">
+        <strong>{{ row.label }}</strong>
+        <p>样本数：{{ row.sample_count }}</p>
+        <p>胜率：{{ row.win_rate }}</p>
+        <p>平均收益：{{ row.average_return_pct }}</p>
+        <p>平均最大回撤：{{ row.average_max_drawdown_pct }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
 </section>
 
 <section class="detail-block">
@@ -12,20 +45,43 @@
         <th>交易日</th>
         <th>股票</th>
         <th>动作</th>
-        <th>分数</th>
+        <th>合并分数</th>
         <th>优先级</th>
         <th>命中策略数</th>
+        <th>质量分层</th>
+        <th>执行优先分</th>
+        <th>策略摘要</th>
+        <th>质量说明</th>
+        <th>当前状态</th>
+        <th>快照表现</th>
       </tr>
     </thead>
     <tbody>
-      {% for row in history_rows %}
+      {% for row in history_view.history_rows %}
       <tr>
-        <td>{{ row[0] }}</td>
-        <td>{{ row[1] }}</td>
-        <td>{{ row[2] }}</td>
-        <td>{{ "%.2f"|format(row[3]) }}</td>
-        <td>{{ row[4] }}</td>
-        <td>{{ row[5] }}</td>
+        <td>{{ row.trade_date }}</td>
+        <td>
+          <strong>{{ row.stock_code }}</strong>
+          {% if row.stock_name %}
+          <div class="strategy-kind">{{ row.stock_name }}</div>
+          {% endif %}
+        </td>
+        <td>{{ row.final_action }}</td>
+        <td>{{ row.total_score }}</td>
+        <td>{{ row.priority_rank }}</td>
+        <td>{{ row.triggered_strategy_count }}</td>
+        <td>{{ row.quality_status_label }}</td>
+        <td>{{ "%.1f"|format(row.execution_score) }}</td>
+        <td>{{ row.strategy_summary }}</td>
+        <td>{{ row.quality_summary or "-" }}</td>
+        <td><span class="status-pill {{ row.status_class }}">{{ row.recommendation_status }}</span></td>
+        <td>
+          <div class="snapshot-list">
+            {% for snapshot in row.snapshot_items %}
+            <span class="snapshot-chip">{{ snapshot.label }} {{ snapshot.value }}</span>
+            {% endfor %}
+          </div>
+        </td>
       </tr>
       {% endfor %}
     </tbody>

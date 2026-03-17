@@ -6,22 +6,79 @@
 </section>
 
 <section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h3>复盘概览</h3>
+      <p class="detail-note">先看整体结果，再逐条看个股结论，页面会更像人话复盘而不是数据库表。</p>
+    </div>
+  </div>
+  <div class="analytics-overview-grid">
+    {% for card in review_view.overview_cards %}
+    <article class="analytics-card">
+      <p class="analytics-card__label">{{ card.label }}</p>
+      <strong class="analytics-card__value">{{ card.value }}</strong>
+      <p class="analytics-card__hint">{{ card.hint }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="detail-block">
   <table>
     <thead>
       <tr>
-        <th>Position ID</th>
-        <th>状态</th>
-        <th>结果</th>
+        <th>股票</th>
+        <th>开仓 / 平仓</th>
+        <th>持有天数</th>
+        <th>动作</th>
+        <th>开仓当日质量判断</th>
+        <th>收益 / 波动</th>
+        <th>策略组合</th>
+        <th>平仓原因</th>
         <th>总结</th>
       </tr>
     </thead>
     <tbody>
-      {% for row in review_rows %}
+      {% for row in review_view.review_rows %}
       <tr>
-        <td>{{ row[0] }}</td>
-        <td>{{ row[1] }}</td>
-        <td>{{ row[2] }}</td>
-        <td>{{ row[3] }}</td>
+        <td>
+          <strong>{{ row.stock_code }}</strong>
+          {% if row.stock_name %}
+          <div class="strategy-kind">{{ row.stock_name }}</div>
+          {% endif %}
+        </td>
+        <td>
+          <div>{{ row.open_trade_date }}</div>
+          <div class="strategy-kind">{{ row.close_trade_date }}</div>
+        </td>
+        <td>{{ row.holding_days }}</td>
+        <td>
+          <div>{{ row.open_action }}</div>
+          <div class="strategy-kind">{{ row.close_action }}</div>
+        </td>
+        <td>
+          {% if row.opening_quality.has_quality_context %}
+          <div>{{ row.opening_quality.quality_status_label }}</div>
+          <div class="strategy-kind">执行优先分：{{ "%.1f"|format(row.opening_quality.execution_score) }}</div>
+          <div class="strategy-kind">{{ row.opening_quality.quality_summary }}</div>
+          {% if row.opening_quality.rule_outcomes %}
+          <div class="strategy-kind">
+            {{ row.opening_quality.rule_outcomes | map(attribute="rule_title") | join(" / ") }}
+          </div>
+          {% endif %}
+          {% else %}
+          <div class="strategy-kind">暂无质量上下文</div>
+          {% endif %}
+        </td>
+        <td>
+          <div>收益率：{{ row.return_pct }}</div>
+          <div class="strategy-kind">最大冲高：{{ row.max_runup_pct }}</div>
+          <div class="strategy-kind">最大回撤：{{ row.max_drawdown_pct }}</div>
+          <div class="strategy-kind">结果：{{ row.outcome_label }}</div>
+        </td>
+        <td>{{ row.strategy_bundle }}</td>
+        <td>{{ row.close_reason }}</td>
+        <td>{{ row.summary_text }}</td>
       </tr>
       {% endfor %}
     </tbody>

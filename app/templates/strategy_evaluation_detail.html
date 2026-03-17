@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="detail-block">
+  <div class="section-heading">
+    <div>
+      <h2>策略详情</h2>
+      <p class="hero-subtitle">{{ detail_view.strategy_name }}</p>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <article class="summary-card">
+      <span class="summary-label">当前排名</span>
+      <strong>{{ detail_view.rank_summary }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">综合分</span>
+      <strong>{{ "%.2f"|format(detail_view.metrics.composite_score) }}</strong>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">交易次数</span>
+      <strong>{{ detail_view.metrics.trade_count }}</strong>
+    </article>
+  </div>
+
+  <div class="execution-group-list">
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>买点规则</strong>
+      </div>
+      <p>{{ detail_view.buy_rule_text }}</p>
+    </article>
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>卖点规则</strong>
+      </div>
+      <p>{{ detail_view.sell_rule_text }}</p>
+    </article>
+  </div>
+
+  <div class="execution-group-list">
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>核心指标</strong>
+      </div>
+      <p>收益率：{{ detail_view.metrics.return_pct_label }}</p>
+      <p>胜率：{{ detail_view.metrics.win_rate_label }}</p>
+      <p>最大回撤：{{ detail_view.metrics.max_drawdown_pct_label }}</p>
+      <p>交易次数：{{ detail_view.metrics.trade_count }}</p>
+    </article>
+
+    <article class="execution-group">
+      <div class="card-top">
+        <strong>同组对比</strong>
+      </div>
+      {% for item in detail_view.peer_comparisons %}
+      <div class="execution-group__item">
+        <span>{{ item.strategy_name }}</span>
+        <span>{{ item.rank_summary }}</span>
+      </div>
+      {% endfor %}
+    </article>
+  </div>
+
+  {% if detail_view.warning_badges %}
+  <p class="detail-note">风险提示：{{ detail_view.warning_badges | join(" / ") }}</p>
+  {% endif %}
+</section>
+{% endblock %}
