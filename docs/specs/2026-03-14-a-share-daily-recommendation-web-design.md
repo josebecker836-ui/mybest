@@ -5,7 +5,8 @@
 Build a standalone single-user Web application that:
 
 - reuses the current A-share database update script and database snapshot,
-- keeps the top 10 validated strategies as the production strategy pool,
+- keeps the overall top 20 validated strategies as the production strategy pool,
+- splits monthly fixed-day buy strategies into a separate monthly portfolio, while daily recommendations only use the non-monthly subset inside the same top 20,
 - runs every day at `08:00`,
 - merges multi-strategy signals into one final action per stock,
 - pushes detailed Feishu recommendations in batches of 5 stocks per message,
@@ -35,7 +36,8 @@ The currently selected strategy evidence should also be preserved as input refer
 
 - A standalone Web dashboard.
 - Daily scheduled strategy execution at `08:00`.
-- Top 10 strategy pool fixed in configuration for V1.
+- Top 20 strategy pool fixed in configuration for V1.
+- Monthly fixed-day buy strategies are separated into a monthly portfolio and excluded from daily recommendation ranking.
 - Final action per stock:
   - `买入`
   - `加仓`
@@ -66,7 +68,11 @@ The currently selected strategy evidence should also be preserved as input refer
 
 - The system only needs to push stocks, not manage the user's real holdings.
 - Recommendations are tracked internally as system-generated virtual positions.
-- The strategy pool uses the top 10 retained strategies from prior research.
+- The strategy pool uses the overall top 20 retained strategies from prior research.
+- The ranked top 20 is partitioned into:
+  - a monthly strategy portfolio for `month_trigger` buy strategies,
+  - a daily strategy pool for all other strategies inside the same top 20.
+- Monthly strategies removed from daily recommendations are not replaced by lower-ranked strategies outside the top 20.
 - All strategies run on the same daily market data base.
 
 ### 4.2 Final Recommendation Merge
@@ -117,13 +123,14 @@ Time window: before `08:00`
 
 ### 5.2 Strategy Scan
 
-- Run the 10 retained strategies over the configured stock universe.
+- Run the non-monthly daily pool from the retained top 20 over the configured stock universe.
 - Store raw per-strategy outputs for each stock:
   - action,
   - score,
   - explanation,
   - chart payload,
   - feature snapshot.
+- Run the monthly portfolio separately for visibility and reporting, but do not merge those monthly signals into the daily recommendation ranking or push output.
 
 ### 5.3 Merge and Rank
 
@@ -359,7 +366,7 @@ Must deliver:
 - standalone deployable project,
 - copied and adapted database update script,
 - copied market database organization,
-- top 10 production strategy pool,
+- top 20 production strategy pool with monthly-portfolio and daily-pool separation,
 - daily scheduled run at `08:00`,
 - merged final action engine,
 - detailed Feishu push,

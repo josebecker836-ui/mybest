@@ -7,6 +7,9 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 
 
+DEFAULT_MONTHLY_BUY_KINDS = ("month_trigger",)
+
+
 class AppSettings(BaseModel):
     app_name: str = "A-Share Daily Recommendation Web"
     app_env: str = "dev"
@@ -16,6 +19,16 @@ class AppSettings(BaseModel):
     app_db_path: str = "data/app/app_state.db"
     chart_storage_dir: str = "storage/charts"
     report_storage_dir: str = "storage/reports"
+    strategy_top_n: int = 20
+    monthly_buy_kinds: tuple[str, ...] = DEFAULT_MONTHLY_BUY_KINDS
+
+
+def _load_monthly_buy_kinds() -> tuple[str, ...]:
+    raw_value = os.getenv("MONTHLY_BUY_KINDS", "")
+    if not raw_value.strip():
+        return DEFAULT_MONTHLY_BUY_KINDS
+    values = tuple(item.strip() for item in raw_value.split(",") if item.strip())
+    return values or DEFAULT_MONTHLY_BUY_KINDS
 
 
 def load_settings() -> AppSettings:
@@ -29,6 +42,8 @@ def load_settings() -> AppSettings:
         app_db_path=os.getenv("APP_DB_PATH", "data/app/app_state.db"),
         chart_storage_dir=os.getenv("CHART_STORAGE_DIR", "storage/charts"),
         report_storage_dir=os.getenv("REPORT_STORAGE_DIR", "storage/reports"),
+        strategy_top_n=int(os.getenv("STRATEGY_TOP_N", "20")),
+        monthly_buy_kinds=_load_monthly_buy_kinds(),
     )
 
 

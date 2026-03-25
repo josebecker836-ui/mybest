@@ -16,10 +16,11 @@ from engine.lifecycle import load_open_positions, upsert_position
 from engine.performance import write_snapshots
 from engine.review_writer import write_review
 from engine.signal_runner import (
-    fetch_core_universe,
     fetch_latest_trade_date,
     run_daily_strategy_scan,
+    run_monthly_strategy_scan,
 )
+from engine.strategy_registry import StrategyRegistry
 from integrations.feishu.client import FeishuClient
 from integrations.feishu.formatter import render_text_batches
 from integrations.market_data.update_adapter import run_market_update
@@ -225,11 +226,34 @@ def _update_positions_and_snapshots(settings, merged_rows: list[dict]) -> None:
 def run_daily_job():
     settings = load_settings()
     project_root = PROJECT_ROOT
+    strategy_catalog_path = project_root / "config" / "strategy_catalog.json"
+    strategy_top_n = int(getattr(settings, "strategy_top_n", 20))
+    monthly_buy_kinds = tuple(getattr(settings, "monthly_buy_kinds", ("month_trigger",)))
     copied_script = project_root / "integrations" / "market_data" / "copied_update_data.py"
     update_ok, update_message = run_market_update(copied_script)
 
     trade_date = fetch_latest_trade_date(settings.market_db_path)
-    signals = run_daily_strategy_scan(settings.market_db_path, project_root / "config" / "strategy_catalog.json", trade_date)
+    registry = StrategyRegistry.load_from_file(
+        strategy_catalog_path,
+        monthly_buy_kinds=monthly_buy_kinds,
+    )
+    daily_pool = registry.daily_pool(limit=strategy_top_n)
+    monthly_pool = registry.monthly_portfolio(limit=strategy_top_n)
+
+    signals = run_daily_strategy_scan(
+        settings.market_db_path,
+        strategy_catalog_path,
+        trade_date,
+        strategy_top_n=strategy_top_n,
+        monthly_buy_kinds=monthly_buy_kinds,
+    )
+    monthly_signals = run_monthly_strategy_scan(
+        settings.market_db_path,
+        strategy_catalog_path,
+        trade_date,
+        strategy_top_n=strategy_top_n,
+        monthly_buy_kinds=monthly_buy_kinds,
+    )
     chart_dir = project_root / getattr(settings, "chart_storage_dir", "storage/charts")
     chart_cache: dict[str, str] = {}
     for signal in signals:
@@ -257,6 +281,9 @@ def run_daily_job():
         "raw_signal_count": len(signals),
         "merged_count": len(merged_rows),
         "push_batches": push_count,
+        "daily_pool_size": len(daily_pool),
+        "monthly_pool_size": len(monthly_pool),
+        "monthly_signal_count": len(monthly_signals),
     }
 
 

@@ -4,6 +4,7 @@ import json
 import sqlite3
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Iterable
 
 import numpy as np
 import pandas as pd
@@ -186,10 +187,12 @@ def _build_signal(strategy: StrategyDefinition, stock_code: str, stock_name: str
         signal = _is_month_end(frame)
         score = 62 + min(max(latest["ret_20"] * 180, 0), 20)
         reasons = ["月度固定节奏触发", "适用于下一交易日开盘前建议"]
-    elif buy_kind == "break_20":
+    elif buy_kind in {"break_20", "sd_break_20"}:
         signal = latest["close"] >= latest["close_max20"] * 0.999
         score = 68 + min(max(latest["ret_20"] * 200, 0), 22)
         reasons = ["收盘价接近20日新高", "突破型动量信号"]
+        if buy_kind == "sd_break_20":
+            reasons.append("大盘震荡过滤口径已纳入策略池")
     elif buy_kind == "weekday_reversion":
         strong_weekday, strength = _weekday_strength(frame, int(latest["weekday"]))
         signal = bool(strong_weekday and prev["p_change"] < 0)
@@ -222,21 +225,57 @@ def _build_signal(strategy: StrategyDefinition, stock_code: str, stock_name: str
     )
 
 
-def run_daily_strategy_scan(market_db_path: str | Path, strategy_catalog_path: str | Path, trade_date: str | None = None) -> list[StrategySignal]:
+def _run_strategy_scan(
+    market_db_path: str | Path,
+    trade_date: str,
+    strategies: Iterable[StrategyDefinition],
+) -> list[StrategySignal]:
     market_db_path = Path(market_db_path)
-    registry = StrategyRegistry.load_from_file(strategy_catalog_path)
-    current_trade_date = trade_date or fetch_latest_trade_date(market_db_path)
     universe = fetch_core_universe(market_db_path)
     signals: list[StrategySignal] = []
 
     conn = sqlite3.connect(str(market_db_path))
     try:
         for stock_code, stock_name in universe:
-            frame = _load_stock_frame(conn, stock_code, current_trade_date)
-            for strategy in registry.enabled():
+            frame = _load_stock_frame(conn, stock_code, trade_date)
+            for strategy in strategies:
                 signal = _build_signal(strategy, stock_code, stock_name, frame)
                 if signal is not None:
                     signals.append(signal)
     finally:
         conn.close()
     return signals
+
+
+def run_daily_strategy_scan(
+    market_db_path: str | Path,
+    strategy_catalog_path: str | Path,
+    trade_date: str | None = None,
+    strategy_top_n: int = 20,
+    monthly_buy_kinds: Iterable[str] | None = None,
+) -> list[StrategySignal]:
+    market_db_path = Path(market_db_path)
+    registry = StrategyRegistry.load_from_file(
+        strategy_catalog_path,
+        monthly_buy_kinds=monthly_buy_kinds,
+    )
+    current_trade_date = trade_date or fetch_latest_trade_date(market_db_path)
+    strategies = registry.daily_pool(limit=strategy_top_n)
+    return _run_strategy_scan(market_db_path, current_trade_date, strategies)
+
+
+def run_monthly_strategy_scan(
+    market_db_path: str | Path,
+    strategy_catalog_path: str | Path,
+    trade_date: str | None = None,
+    strategy_top_n: int = 20,
+    monthly_buy_kinds: Iterable[str] | None = None,
+) -> list[StrategySignal]:
+    market_db_path = Path(market_db_path)
+    registry = StrategyRegistry.load_from_file(
+        strategy_catalog_path,
+        monthly_buy_kinds=monthly_buy_kinds,
+    )
+    current_trade_date = trade_date or fetch_latest_trade_date(market_db_path)
+    strategies = registry.monthly_portfolio(limit=strategy_top_n)
+    return _run_strategy_scan(market_db_path, current_trade_date, strategies)

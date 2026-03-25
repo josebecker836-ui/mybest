@@ -25,7 +25,7 @@ def _build_market_db(db_path: Path) -> None:
         rows = []
         basic_rows = []
         price = 10.0
-        trade_dates = pd.bdate_range("2025-12-01", periods=90)
+        trade_dates = pd.bdate_range("2025-12-24", "2026-03-31")
         for trade_day in trade_dates:
             trade_date = trade_day.strftime("%Y%m%d")
             price = price * 1.01
@@ -41,6 +41,7 @@ def _build_market_db(db_path: Path) -> None:
 
 def test_daily_job_updates_data_runs_strategies_and_pushes(tmp_path: Path, monkeypatch):
     from app.db.init_db import init_db
+    from engine.strategy_registry import StrategyRegistry
     from scripts import run_daily_job as mod
 
     market_db = tmp_path / "market.db"
@@ -52,6 +53,8 @@ def test_daily_job_updates_data_runs_strategies_and_pushes(tmp_path: Path, monke
         market_db_path=str(market_db),
         app_db_path=str(app_db),
         feishu_webhook="",
+        strategy_top_n=20,
+        monthly_buy_kinds=("month_trigger",),
     )
 
     project_root = Path(mod.__file__).resolve().parents[1]
@@ -67,3 +70,23 @@ def test_daily_job_updates_data_runs_strategies_and_pushes(tmp_path: Path, monke
     assert result["update_ok"] is True
     assert result["raw_signal_count"] >= 1
     assert result["merged_count"] >= 1
+    assert result["daily_pool_size"] == 14
+    assert result["monthly_pool_size"] == 6
+    assert "monthly_signal_count" in result
+
+    registry = StrategyRegistry.load_from_file(project_root / "config" / "strategy_catalog.json")
+    monthly_ids = {item.strategy_id for item in registry.monthly_portfolio(limit=20)}
+
+    conn = sqlite3.connect(str(app_db))
+    try:
+        persisted_ids = {
+            row[0]
+            for row in conn.execute(
+                "select distinct strategy_id from daily_strategy_signals"
+            ).fetchall()
+        }
+    finally:
+        conn.close()
+
+    assert persisted_ids
+    assert persisted_ids.isdisjoint(monthly_ids)
