@@ -24,6 +24,9 @@ def load_source_catalog(path: str | Path) -> list[NewsSource]:
             config=dict(item.get("config", {})),
             category=item.get("category", ""),
             description=item.get("description", ""),
+            source_tier=item.get("source_tier", "media"),
+            region=item.get("region", "global"),
+            access_mode=item.get("access_mode", "public"),
         )
         if source.source_key in seen_keys:
             raise ValueError(f"duplicate source key: {source.source_key}")

@@ -16,8 +16,15 @@
     </p>
     {% if news_radar_summary.latest_title %}
     <div class="radar-latest-card">
-      <span class="news-level level-{{ news_radar_summary.latest_level }}">{{ news_radar_summary.latest_level_label }}</span>
+      <div class="news-item-meta">
+        <span class="news-level level-{{ news_radar_summary.latest_level }}">{{ news_radar_summary.latest_level_label }}</span>
+        <span>{{ news_radar_summary.latest_source_count }} 个来源</span>
+      </div>
+      {% if news_radar_summary.latest_url %}
+      <strong><a href="{{ news_radar_summary.latest_url }}">{{ news_radar_summary.latest_title }}</a></strong>
+      {% else %}
       <strong>{{ news_radar_summary.latest_title }}</strong>
+      {% endif %}
       <p>{{ news_radar_summary.latest_highlight_reason }}</p>
     </div>
     {% else %}
@@ -26,11 +33,49 @@
       <p>新闻雷达已就绪，等待首次抓取结果。</p>
     </div>
     {% endif %}
+
+    <section class="radar-review-panel">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">推送记录</p>
+          <h3>最近推送回顾</h3>
+        </div>
+        <span class="section-count">{{ news_radar_summary.recent_pushes|length }} 条</span>
+      </div>
+      <div class="radar-review-list">
+        {% for item in news_radar_summary.recent_pushes %}
+        <article class="radar-review-item">
+          <div class="news-item-meta">
+            <span class="news-level level-{{ item.level }}">{{ item.level_label }}</span>
+            <span>{{ item.source_name }}</span>
+            <span>{{ item.pushed_at_display }}</span>
+          </div>
+          <strong>{{ item.title }}</strong>
+        </article>
+        {% else %}
+        <div class="empty-state">
+          <strong>暂无推送记录</strong>
+          <p>首次抓取并命中规则后，这里会展示最近的飞书推送。</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
   </div>
   <div class="radar-entry-side">
     <div class="radar-stat">
       <span class="radar-stat-value">{{ news_radar_summary.active_source_count }}</span>
       <span class="radar-stat-label">来源覆盖</span>
+    </div>
+    <div class="radar-stat">
+      <span class="radar-stat-value">{{ news_radar_summary.domestic_source_count }}</span>
+      <span class="radar-stat-label">国内来源覆盖</span>
+    </div>
+    <div class="radar-stat">
+      <span class="radar-stat-value">{{ news_radar_summary.tushare_status_label }}</span>
+      <span class="radar-stat-label">Tushare</span>
+      {% if news_radar_summary.tushare_error_message %}
+      <small class="radar-stat-note">{{ news_radar_summary.tushare_error_message }}</small>
+      {% endif %}
     </div>
     <div class="radar-stat">
       <span class="radar-stat-value">{{ news_radar_summary.run_status_label }}</span>

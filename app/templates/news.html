@@ -8,6 +8,22 @@
     <p class="news-hero-text">
       标红与重要新闻会直接进入飞书推送，页面同时保留事件聚合、来源覆盖与抓取状态，方便快速判断是否需要跟进。
     </p>
+    <div class="news-hero-note-group">
+      <div class="news-inline-note">
+        <strong>国内来源覆盖</strong>
+        <span>{{ status.domestic_source_count }} 个来源</span>
+      </div>
+      <div class="news-inline-note">
+        <strong>Tushare</strong>
+        <span>{{ summary.tushare_status_label }}</span>
+      </div>
+      {% if summary.tushare_error_message %}
+      <div class="news-inline-note is-warning">
+        <strong>最近错误</strong>
+        <span>{{ summary.tushare_error_message }}</span>
+      </div>
+      {% endif %}
+    </div>
   </div>
   <div class="news-hero-stats">
     <div class="radar-stat">
@@ -17,6 +33,14 @@
     <div class="radar-stat">
       <span class="radar-stat-value">{{ status.total_sources }}</span>
       <span class="radar-stat-label">来源覆盖</span>
+    </div>
+    <div class="radar-stat">
+      <span class="radar-stat-value">{{ status.domestic_source_count }}</span>
+      <span class="radar-stat-label">国内来源覆盖</span>
+    </div>
+    <div class="radar-stat">
+      <span class="radar-stat-value">{{ summary.tushare_status_label }}</span>
+      <span class="radar-stat-label">Tushare</span>
     </div>
     <div class="radar-stat">
       <span class="radar-stat-value">{{ status.run_status_label }}</span>
@@ -33,6 +57,30 @@
       <option value="red" {% if selected_level == "red" %}selected{% endif %}>标红</option>
       <option value="important" {% if selected_level == "important" %}selected{% endif %}>重要</option>
       <option value="normal" {% if selected_level == "normal" %}selected{% endif %}>普通</option>
+    </select>
+  </label>
+  <label>
+    来源层级
+    <select name="tier">
+      {% for option in tier_options %}
+      <option value="{{ option.value }}" {% if selected_tier == option.value %}selected{% endif %}>{{ option.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>
+    地域范围
+    <select name="region">
+      {% for option in region_options %}
+      <option value="{{ option.value }}" {% if selected_region == option.value %}selected{% endif %}>{{ option.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>
+    接入方式
+    <select name="access_mode">
+      {% for option in access_mode_options %}
+      <option value="{{ option.value }}" {% if selected_access_mode == option.value %}selected{% endif %}>{{ option.label }}</option>
+      {% endfor %}
     </select>
   </label>
   <label>
@@ -161,14 +209,26 @@
           <span class="status-value">{{ status.red_cluster_count }}</span>
           <span class="status-label">标红事件</span>
         </div>
+        <div class="status-tile">
+          <span class="status-value">{{ status.authenticated_source_count }}</span>
+          <span class="status-label">鉴权来源</span>
+        </div>
+        <div class="status-tile">
+          <span class="status-value">{{ status.tushare_status_label }}</span>
+          <span class="status-label">Tushare</span>
+        </div>
       </div>
       <ul class="status-list">
         <li>来源覆盖：{{ status.total_sources }}</li>
+        <li>国内来源覆盖：{{ status.domestic_source_count }}</li>
         <li>成功来源：{{ status.successful_sources }}</li>
         <li>失败来源：{{ status.failed_sources }}</li>
         <li>新增新闻：{{ status.new_item_count }}</li>
         <li>新增事件：{{ status.new_cluster_count }}</li>
         <li>推送次数：{{ status.push_count }}</li>
+        {% if summary.tushare_error_message %}
+        <li>Tushare 异常：{{ summary.tushare_error_message }}</li>
+        {% endif %}
       </ul>
     </section>
   </aside>

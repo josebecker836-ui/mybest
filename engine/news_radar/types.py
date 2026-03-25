@@ -6,6 +6,9 @@ from typing import Any
 
 
 VALID_SOURCE_TYPES = {"rss", "json", "html"}
+VALID_SOURCE_TIERS = {"official", "aggregated", "media"}
+VALID_REGIONS = {"domestic", "global"}
+VALID_ACCESS_MODES = {"public", "authenticated"}
 VALID_IMPORTANCE_LEVELS = {"normal", "important", "red"}
 
 
@@ -19,10 +22,19 @@ class NewsSource:
     config: dict[str, Any] = field(default_factory=dict)
     category: str = ""
     description: str = ""
+    source_tier: str = "media"
+    region: str = "global"
+    access_mode: str = "public"
 
     def __post_init__(self) -> None:
         if self.source_type not in VALID_SOURCE_TYPES:
             raise ValueError(f"unsupported source type: {self.source_type}")
+        if self.source_tier not in VALID_SOURCE_TIERS:
+            raise ValueError(f"unsupported source tier: {self.source_tier}")
+        if self.region not in VALID_REGIONS:
+            raise ValueError(f"unsupported region: {self.region}")
+        if self.access_mode not in VALID_ACCESS_MODES:
+            raise ValueError(f"unsupported access mode: {self.access_mode}")
 
 
 @dataclass(slots=True)

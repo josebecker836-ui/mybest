@@ -25,7 +25,22 @@ HIGHLIGHT_REASON_LABELS = {
     "matched_red_rules": "命中标红规则，建议优先关注",
     "matched_important_rules": "命中重要规则，已进入重点池",
     "captured_signal": "已捕获异动信号",
+    "official_confirmation": "权威来源确认，已升级标红",
+    "strong_corroboration": "多源交叉验证，已升级标红",
 }
+TUSHARE_STATUS_LABELS = {
+    "connected": "已连接",
+    "success": "已连接",
+    "idle": "待抓取",
+    "disabled": "已关闭",
+    "not_configured": "未配置",
+    "permission_denied": "权限不足",
+    "failed": "抓取失败",
+    "running": "抓取中",
+}
+VALID_SOURCE_TIERS = {"all", "official", "aggregated", "media"}
+VALID_REGIONS = {"all", "domestic", "global"}
+VALID_ACCESS_MODES = {"all", "public", "authenticated"}
 
 
 def _connect(db_path: str | Path) -> sqlite3.Connection:
@@ -67,7 +82,142 @@ def _highlight_reason_label(reason: str) -> str:
     return HIGHLIGHT_REASON_LABELS.get(reason, reason or "已进入监控列表")
 
 
-def load_news_dashboard_summary(db_path: str | Path) -> dict[str, Any]:
+def _tushare_status_label(status: str) -> str:
+    return TUSHARE_STATUS_LABELS.get(status, status or "未知")
+
+
+def _latest_tushare_status(
+    conn: sqlite3.Connection,
+    *,
+    tushare_news_enabled: bool,
+    tushare_token: str,
+) -> dict[str, str]:
+    row = conn.execute(
+        """
+        select nfrs.fetch_status, nfrs.error_message
+        from news_fetch_run_sources nfrs
+        join news_sources ns on ns.id = nfrs.source_id
+        where ns.source_key like 'tushare-%'
+        order by nfrs.created_at desc, nfrs.id desc
+        limit 1
+        """
+    ).fetchone()
+    if row:
+        status = str(row["fetch_status"] or "").strip() or "idle"
+        return {
+            "tushare_status": status,
+            "tushare_status_label": _tushare_status_label(status),
+            "tushare_error_message": str(row["error_message"] or "").strip(),
+        }
+    if not tushare_news_enabled:
+        status = "disabled"
+    elif not tushare_token.strip():
+        status = "not_configured"
+    else:
+        status = "connected"
+    return {
+        "tushare_status": status,
+        "tushare_status_label": _tushare_status_label(status),
+        "tushare_error_message": "",
+    }
+
+
+def _source_filter_values(
+    *,
+    source: str,
+    tier: str,
+    region: str,
+    access_mode: str,
+    keyword: str,
+) -> tuple[str, str, str, str, str]:
+    return (
+        source.strip(),
+        tier if tier in VALID_SOURCE_TIERS else "all",
+        region if region in VALID_REGIONS else "all",
+        access_mode if access_mode in VALID_ACCESS_MODES else "all",
+        keyword.strip(),
+    )
+
+
+def _append_stream_filters(
+    filters: list[str],
+    params: list[Any],
+    *,
+    level: str,
+    source: str,
+    tier: str,
+    region: str,
+    access_mode: str,
+    keyword: str,
+) -> None:
+    if level != "all":
+        filters.append("ni.importance_level = ?")
+        params.append(level)
+    if source:
+        filters.append("ns.source_key = ?")
+        params.append(source)
+    if tier != "all":
+        filters.append("ns.source_tier = ?")
+        params.append(tier)
+    if region != "all":
+        filters.append("ns.region = ?")
+        params.append(region)
+    if access_mode != "all":
+        filters.append("ns.access_mode = ?")
+        params.append(access_mode)
+    if keyword:
+        filters.append("(ni.title like ? or ni.summary like ? or nc.representative_title like ?)")
+        params.extend([f"%{keyword}%", f"%{keyword}%", f"%{keyword}%"])
+
+
+def _cluster_filter_sql(
+    *,
+    source: str,
+    tier: str,
+    region: str,
+    access_mode: str,
+    keyword: str,
+) -> tuple[str, list[Any]]:
+    filters: list[str] = []
+    params: list[Any] = []
+    if source:
+        filters.append("filter_ns.source_key = ?")
+        params.append(source)
+    if tier != "all":
+        filters.append("filter_ns.source_tier = ?")
+        params.append(tier)
+    if region != "all":
+        filters.append("filter_ns.region = ?")
+        params.append(region)
+    if access_mode != "all":
+        filters.append("filter_ns.access_mode = ?")
+        params.append(access_mode)
+    if keyword:
+        filters.append("(filter_ni.title like ? or filter_ni.summary like ? or nc.representative_title like ?)")
+        params.extend([f"%{keyword}%", f"%{keyword}%", f"%{keyword}%"])
+    if not filters:
+        return "", []
+    return (
+        """
+        and exists (
+            select 1
+            from news_item_cluster_links filter_nicl
+            join news_items filter_ni on filter_ni.id = filter_nicl.item_id
+            join news_sources filter_ns on filter_ns.id = filter_ni.source_id
+            where filter_nicl.cluster_id = nc.id
+              and """
+        + " and ".join(filters)
+        + "\n        )",
+        params,
+    )
+
+
+def load_news_dashboard_summary(
+    db_path: str | Path,
+    *,
+    tushare_news_enabled: bool = True,
+    tushare_token: str = "",
+) -> dict[str, Any]:
     conn = _connect(db_path)
     try:
         red_count = int(
@@ -113,10 +263,52 @@ def load_news_dashboard_summary(db_path: str | Path) -> dict[str, Any]:
         enabled_sources = int(
             conn.execute("select count(*) from news_sources where enabled = 1").fetchone()[0]
         )
+        domestic_sources = int(
+            conn.execute(
+                "select count(*) from news_sources where enabled = 1 and region = 'domestic'"
+            ).fetchone()[0]
+        )
+        authenticated_sources = int(
+            conn.execute(
+                "select count(*) from news_sources where enabled = 1 and access_mode = 'authenticated'"
+            ).fetchone()[0]
+        )
+        recent_push_rows = conn.execute(
+            """
+            select
+              nc.representative_title,
+              npe.importance_level,
+              npe.pushed_at,
+              coalesce(
+                (
+                  select ns.source_name
+                  from news_item_cluster_links nicl
+                  join news_items ni on ni.id = nicl.item_id
+                  join news_sources ns on ns.id = ni.source_id
+                  where nicl.cluster_id = nc.id
+                  order by ni.fetched_at desc, ni.id desc
+                  limit 1
+                ),
+                '多来源聚合'
+              ) as source_name
+            from news_push_events npe
+            join news_clusters nc on nc.id = npe.cluster_id
+            where npe.push_status = 'sent'
+            order by npe.pushed_at desc, npe.id desc
+            limit 5
+            """
+        ).fetchall()
+        tushare_status = _latest_tushare_status(
+            conn,
+            tushare_news_enabled=tushare_news_enabled,
+            tushare_token=tushare_token,
+        )
         return {
             "red_count": red_count,
             "important_count": important_count,
             "active_source_count": enabled_sources,
+            "domestic_source_count": domestic_sources,
+            "authenticated_source_count": authenticated_sources,
             "last_fetch_time": _display_time(latest_run["completed_at"]) if latest_run else "",
             "run_status": latest_run["run_status"] if latest_run else "idle",
             "run_status_label": _run_status_label(latest_run["run_status"]) if latest_run else _run_status_label("idle"),
@@ -127,6 +319,17 @@ def load_news_dashboard_summary(db_path: str | Path) -> dict[str, Any]:
             "latest_highlight_reason": _highlight_reason_label(latest_cluster["highlight_reason"]) if latest_cluster else "",
             "latest_url": latest_cluster["latest_url"] if latest_cluster else "",
             "latest_source_count": int(latest_cluster["source_count"]) if latest_cluster else 0,
+            "recent_pushes": [
+                {
+                    "title": row["representative_title"],
+                    "level": row["importance_level"],
+                    "level_label": _level_label(row["importance_level"]),
+                    "source_name": row["source_name"],
+                    "pushed_at_display": _display_time(row["pushed_at"]),
+                }
+                for row in recent_push_rows
+            ],
+            **tushare_status,
         }
     finally:
         conn.close()
@@ -137,16 +340,33 @@ def build_news_page_context(
     *,
     level: str = "all",
     source: str = "",
+    tier: str = "all",
+    region: str = "all",
+    access_mode: str = "all",
     keyword: str = "",
+    tushare_news_enabled: bool = True,
+    tushare_token: str = "",
 ) -> dict[str, Any]:
     level_value = level if level in {"all", "normal", "important", "red"} else "all"
-    source_value = source.strip()
-    keyword_value = keyword.strip()
+    source_value, tier_value, region_value, access_mode_value, keyword_value = _source_filter_values(
+        source=source,
+        tier=tier,
+        region=region,
+        access_mode=access_mode,
+        keyword=keyword,
+    )
+    cluster_filter_sql, cluster_filter_params = _cluster_filter_sql(
+        source=source_value,
+        tier=tier_value,
+        region=region_value,
+        access_mode=access_mode_value,
+        keyword=keyword_value,
+    )
 
     conn = _connect(db_path)
     try:
         red_rows = conn.execute(
-            """
+            f"""
             select
               nc.id,
               nc.representative_title,
@@ -164,22 +384,25 @@ def build_news_page_context(
               ) as latest_url
             from news_clusters nc
             where nc.importance_level = 'red'
+            {cluster_filter_sql}
             order by nc.last_seen_at desc, nc.id desc
             limit 6
-            """
+            """,
+            cluster_filter_params,
         ).fetchall()
 
         filters: list[str] = []
         params: list[Any] = []
-        if level_value != "all":
-            filters.append("ni.importance_level = ?")
-            params.append(level_value)
-        if source_value:
-            filters.append("ns.source_key = ?")
-            params.append(source_value)
-        if keyword_value:
-            filters.append("(ni.title like ? or ni.summary like ? or nc.representative_title like ?)")
-            params.extend([f"%{keyword_value}%", f"%{keyword_value}%", f"%{keyword_value}%"])
+        _append_stream_filters(
+            filters,
+            params,
+            level=level_value,
+            source=source_value,
+            tier=tier_value,
+            region=region_value,
+            access_mode=access_mode_value,
+            keyword=keyword_value,
+        )
         where_sql = f"where {' and '.join(filters)}" if filters else ""
 
         stream_rows = conn.execute(
@@ -208,7 +431,7 @@ def build_news_page_context(
         ).fetchall()
 
         cluster_rows = conn.execute(
-            """
+            f"""
             select
               nc.id,
               nc.representative_title,
@@ -227,18 +450,33 @@ def build_news_page_context(
                 limit 1
               ) as latest_url
             from news_clusters nc
+            where 1 = 1
+            {cluster_filter_sql}
             order by nc.last_seen_at desc, nc.id desc
             limit 8
-            """
+            """,
+            cluster_filter_params,
         ).fetchall()
 
+        source_filters = ["enabled = 1"]
+        source_params: list[Any] = []
+        if tier_value != "all":
+            source_filters.append("source_tier = ?")
+            source_params.append(tier_value)
+        if region_value != "all":
+            source_filters.append("region = ?")
+            source_params.append(region_value)
+        if access_mode_value != "all":
+            source_filters.append("access_mode = ?")
+            source_params.append(access_mode_value)
         source_rows = conn.execute(
-            """
+            f"""
             select source_key, source_name
             from news_sources
-            where enabled = 1
+            where {' and '.join(source_filters)}
             order by source_name asc
-            """
+            """,
+            source_params,
         ).fetchall()
         latest_run = conn.execute(
             """
@@ -257,7 +495,7 @@ def build_news_page_context(
                     """
                     select count(*)
                     from news_fetch_run_sources
-                    where run_id = ? and fetch_status = 'failed'
+                    where run_id = ? and fetch_status != 'success'
                     """,
                     (latest_run["id"],),
                 ).fetchone()[0]
@@ -275,12 +513,27 @@ def build_news_page_context(
 
         totals = {
             "sources": int(conn.execute("select count(*) from news_sources where enabled = 1").fetchone()[0]),
+            "domestic_sources": int(
+                conn.execute(
+                    "select count(*) from news_sources where enabled = 1 and region = 'domestic'"
+                ).fetchone()[0]
+            ),
+            "authenticated_sources": int(
+                conn.execute(
+                    "select count(*) from news_sources where enabled = 1 and access_mode = 'authenticated'"
+                ).fetchone()[0]
+            ),
             "clusters": int(conn.execute("select count(*) from news_clusters").fetchone()[0]),
             "items": int(conn.execute("select count(*) from news_items").fetchone()[0]),
             "red_clusters": int(
                 conn.execute("select count(*) from news_clusters where importance_level = 'red'").fetchone()[0]
             ),
         }
+        summary = load_news_dashboard_summary(
+            db_path,
+            tushare_news_enabled=tushare_news_enabled,
+            tushare_token=tushare_token,
+        )
 
         red_alerts = [
             {
@@ -331,11 +584,30 @@ def build_news_page_context(
         ]
 
         return {
-            "summary": load_news_dashboard_summary(db_path),
+            "summary": summary,
             "selected_level": level_value,
             "selected_source": source_value,
+            "selected_tier": tier_value,
+            "selected_region": region_value,
+            "selected_access_mode": access_mode_value,
             "keyword": keyword_value,
             "source_options": source_options,
+            "tier_options": [
+                {"value": "all", "label": "全部层级"},
+                {"value": "official", "label": "官方"},
+                {"value": "aggregated", "label": "聚合"},
+                {"value": "media", "label": "媒体"},
+            ],
+            "region_options": [
+                {"value": "all", "label": "全部区域"},
+                {"value": "domestic", "label": "国内"},
+                {"value": "global", "label": "全球"},
+            ],
+            "access_mode_options": [
+                {"value": "all", "label": "全部方式"},
+                {"value": "public", "label": "公开"},
+                {"value": "authenticated", "label": "鉴权"},
+            ],
             "red_alerts": red_alerts,
             "stream_items": stream_items,
             "cluster_cards": cluster_cards,
@@ -351,9 +623,14 @@ def build_news_page_context(
                 "successful_sources": success_sources,
                 "failed_sources": failed_sources,
                 "total_sources": totals["sources"],
+                "domestic_source_count": totals["domestic_sources"],
+                "authenticated_source_count": totals["authenticated_sources"],
                 "total_clusters": totals["clusters"],
                 "total_items": totals["items"],
                 "red_cluster_count": totals["red_clusters"],
+                "tushare_status": summary["tushare_status"],
+                "tushare_status_label": summary["tushare_status_label"],
+                "recent_pushes": summary["recent_pushes"],
             },
         }
     finally:

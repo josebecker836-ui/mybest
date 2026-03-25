@@ -136,7 +136,11 @@ def _review_rows():
 def dashboard(request: Request):
     settings = load_settings()
     trade_date, recommendations = _latest_recommendations()
-    news_radar_summary = load_news_dashboard_summary(settings.app_db_path)
+    news_radar_summary = load_news_dashboard_summary(
+        settings.app_db_path,
+        tushare_news_enabled=settings.tushare_news_enabled,
+        tushare_token=settings.tushare_token,
+    )
     return templates.TemplateResponse(
         "dashboard.html",
         {
@@ -186,13 +190,26 @@ def reviews_page(request: Request):
 
 
 @router.get("/news", response_class=HTMLResponse)
-def news_page(request: Request, level: str = "all", source: str = "", keyword: str = ""):
+def news_page(
+    request: Request,
+    level: str = "all",
+    source: str = "",
+    tier: str = "all",
+    region: str = "all",
+    access_mode: str = "all",
+    keyword: str = "",
+):
     settings = load_settings()
     context = build_news_page_context(
         settings.app_db_path,
         level=level,
         source=source,
+        tier=tier,
+        region=region,
+        access_mode=access_mode,
         keyword=keyword,
+        tushare_news_enabled=settings.tushare_news_enabled,
+        tushare_token=settings.tushare_token,
     )
     return templates.TemplateResponse(
         "news.html",

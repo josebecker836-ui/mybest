@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -120,6 +120,15 @@ class NewsSourceRow(Base):
     source_key: Mapped[str] = mapped_column(String(128), unique=True, index=True)
     source_name: Mapped[str] = mapped_column(String(255))
     source_type: Mapped[str] = mapped_column(String(32), index=True)
+    source_tier: Mapped[str] = mapped_column(
+        String(32), default="media", server_default=text("'media'")
+    )
+    region: Mapped[str] = mapped_column(
+        String(32), default="global", server_default=text("'global'")
+    )
+    access_mode: Mapped[str] = mapped_column(
+        String(32), default="public", server_default=text("'public'")
+    )
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     source_url: Mapped[str] = mapped_column(Text)
     config_json: Mapped[str] = mapped_column(Text, default="{}")

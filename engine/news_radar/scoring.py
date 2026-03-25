@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from engine.news_radar.types import AlertDecision
+from engine.news_radar.types import AlertDecision, NewsSource
 
 
 RED_KEYWORDS = {
@@ -30,13 +30,41 @@ IMPORTANT_KEYWORDS = {
     "事故",
 }
 _LEVEL_ORDER = {"normal": 0, "important": 1, "red": 2}
+_DOMESTIC_RED_CORROBORATION_THRESHOLD = 3
+_SOFT_CORROBORATION_INTERFACES = {"major_news", "cctv_news"}
 
 
-def classify_importance(title: str, summary: str = "") -> str:
+def _matches_keywords(text: str, keywords: set[str]) -> bool:
+    return any(keyword.lower() in text for keyword in keywords)
+
+
+def _is_soft_corroborator(source: NewsSource) -> bool:
+    provider = str(source.config.get("provider", "")).strip().lower()
+    interface = str(source.config.get("interface", "")).strip().lower()
+    return provider == "tushare" and interface in _SOFT_CORROBORATION_INTERFACES
+
+
+def classify_importance(
+    *,
+    source: NewsSource,
+    title: str,
+    summary: str = "",
+    corroborated_source_tiers: tuple[str, ...] = (),
+    corroborated_source_count: int = 1,
+) -> str:
     text = f"{title} {summary}".lower()
-    if any(keyword.lower() in text for keyword in RED_KEYWORDS):
-        return "red"
-    if any(keyword.lower() in text for keyword in IMPORTANT_KEYWORDS):
+    if _matches_keywords(text, RED_KEYWORDS):
+        if source.region != "domestic":
+            return "red"
+        if source.source_tier == "official":
+            return "red"
+        if _is_soft_corroborator(source):
+            return "important"
+        effective_source_count = max(corroborated_source_count, len(corroborated_source_tiers))
+        if effective_source_count >= _DOMESTIC_RED_CORROBORATION_THRESHOLD:
+            return "red"
+        return "important"
+    if _matches_keywords(text, IMPORTANT_KEYWORDS):
         return "important"
     return "normal"
 
