@@ -44,3 +44,14 @@ class AlertDecision:
     should_push: bool
     reason: str
 
+
+@dataclass(slots=True)
+class NewsRadarRunResult:
+    run_id: int
+    run_status: str
+    fetched_source_count: int
+    error_count: int
+    new_item_count: int
+    new_cluster_count: int
+    push_count: int
+

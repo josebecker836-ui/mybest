@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pandas as pd
+from fastapi.testclient import TestClient
 
 
 def _build_market_db(db_path: Path) -> None:
@@ -90,3 +91,26 @@ def test_daily_job_updates_data_runs_strategies_and_pushes(tmp_path: Path, monke
 
     assert persisted_ids
     assert persisted_ids.isdisjoint(monthly_ids)
+
+
+def test_create_app_registers_news_radar_job(monkeypatch):
+    import app.main as mod
+
+    if mod.scheduler.running:
+        mod.scheduler.shutdown(wait=False)
+    mod.scheduler.remove_all_jobs()
+
+    fake_settings = SimpleNamespace(
+        daily_push_time="08:00",
+        news_radar_enabled=True,
+        news_radar_poll_interval_minutes=3,
+    )
+    monkeypatch.setattr(mod, "load_settings", lambda: fake_settings)
+
+    with TestClient(mod.create_app()):
+        assert mod.scheduler.get_job("daily_recommendation_push") is not None
+        assert mod.scheduler.get_job("news_radar_poll") is not None
+
+    if mod.scheduler.running:
+        mod.scheduler.shutdown(wait=False)
+    mod.scheduler.remove_all_jobs()
