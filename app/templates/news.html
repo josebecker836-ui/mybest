@@ -231,6 +231,38 @@
         {% endif %}
       </ul>
     </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">站内归档</p>
+          <h3>摘要推送记录</h3>
+        </div>
+      </div>
+      <div class="cluster-stack">
+        {% for item in summary_send_history %}
+        <article class="cluster-card">
+          <div class="news-item-meta">
+            <span>{{ item.summary_type_label }}</span>
+            <span>{{ item.summary_date }}</span>
+            <span>{{ item.status_label }}</span>
+          </div>
+          <p>事件 {{ item.event_count }} · 标红 {{ item.red_count }} · 重要 {{ item.important_count }}</p>
+          <small>
+            {% if item.sent_at_display %}发送时间：{{ item.sent_at_display }}{% else %}发送时间：暂无{% endif %}
+          </small>
+          {% if item.error_message %}
+          <small>错误信息：{{ item.error_message }}</small>
+          {% endif %}
+        </article>
+        {% else %}
+        <div class="empty-state">
+          <strong>暂无摘要推送记录</strong>
+          <p>盘前与盘后摘要发送后会显示在这里。</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
   </aside>
 </section>
 {% endblock %}

@@ -67,3 +67,48 @@ class NewsRadarRunResult:
     new_cluster_count: int
     push_count: int
 
+
+@dataclass(slots=True)
+class NewsSummaryStock:
+    stock_code: str
+    stock_name: str
+    final_action: str
+    priority_rank: int
+    total_score: float
+    triggered_strategy_count: int
+    mention_count: int
+    title_match: bool
+    event_count: int = 1
+    highest_level: str = "important"
+
+
+@dataclass(slots=True)
+class NewsSummaryEvent:
+    cluster_id: int
+    title: str
+    highlight_reason: str
+    previous_level: str | None
+    first_level: str
+    final_level: str
+    latest_push_reason: str
+    first_hit_at: datetime
+    latest_hit_at: datetime
+    source_count: int
+    item_count: int
+    window_push_count: int
+    latest_url: str
+    source_names: tuple[str, ...] = ()
+    core_stocks: tuple[NewsSummaryStock, ...] = ()
+
+
+@dataclass(slots=True)
+class NewsSummarySnapshot:
+    summary_type: str
+    summary_date: str
+    generated_at: datetime
+    event_count: int
+    red_count: int
+    important_count: int
+    events: tuple[NewsSummaryEvent, ...] = ()
+    stock_spotlight: tuple[NewsSummaryStock, ...] = ()
+

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Any
 from typing import Iterable
 
 import requests
@@ -19,6 +20,26 @@ class FeishuClient:
             headers={"Content-Type": "application/json"},
         )
         return response.status_code == 200
+
+    def send_card(self, card: dict[str, Any]) -> bool:
+        if not self.webhook:
+            return False
+        payload = card
+        if card.get("msg_type") != "interactive" or "card" not in card:
+            payload = {"msg_type": "interactive", "card": card}
+        response = requests.post(
+            self.webhook,
+            json=payload,
+            timeout=10,
+            headers={"Content-Type": "application/json"},
+        )
+        if response.status_code != 200:
+            return False
+        try:
+            payload = response.json()
+        except ValueError:
+            return False
+        return int(payload.get("code", -1)) == 0
 
     def send_batches(self, batches: Iterable[str]) -> int:
         count = 0

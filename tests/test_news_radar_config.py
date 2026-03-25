@@ -55,6 +55,21 @@ def test_load_settings_parses_tushare_channels_csv(monkeypatch):
     assert settings.tushare_news_channels == ("cls", "yicai", "eastmoney", "sina")
 
 
+def test_load_settings_reads_news_summary_schedule_and_webhook(monkeypatch):
+    from config.settings import load_settings
+
+    monkeypatch.setenv("FEISHU_WEBHOOK", "https://fallback")
+    monkeypatch.setenv("NEWS_SUMMARY_PRE_OPEN_TIME", "08:30")
+    monkeypatch.setenv("NEWS_SUMMARY_POST_CLOSE_TIME", "15:30")
+    monkeypatch.setenv("NEWS_SUMMARY_FEISHU_WEBHOOK", "")
+
+    settings = load_settings()
+
+    assert settings.news_summary_pre_open_time == "08:30"
+    assert settings.news_summary_post_close_time == "15:30"
+    assert settings.news_summary_feishu_webhook == "https://fallback"
+
+
 def test_catalog_loads_mixed_source_types(tmp_path: Path):
     from engine.news_radar.catalog import load_source_catalog
 
