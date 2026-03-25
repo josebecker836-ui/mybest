@@ -25,6 +25,12 @@ def _backfill_news_radar_columns(db_path: Path) -> None:
             conn.execute(
                 "alter table news_sources add column access_mode varchar(32) not null default 'public'"
             )
+        conn.execute(
+            """
+            create unique index if not exists uq_news_summary_send_once
+            on news_summary_sends (summary_type, summary_date)
+            """
+        )
         conn.commit()
     finally:
         conn.close()

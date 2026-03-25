@@ -38,6 +38,15 @@ TUSHARE_STATUS_LABELS = {
     "failed": "抓取失败",
     "running": "抓取中",
 }
+SUMMARY_TYPE_LABELS = {
+    "pre_open": "盘前命中摘要",
+    "post_close": "盘后事件复盘",
+}
+SUMMARY_SEND_STATUS_LABELS = {
+    "sent": "已发送",
+    "failed": "发送失败",
+    "skipped": "已跳过",
+}
 VALID_SOURCE_TIERS = {"all", "official", "aggregated", "media"}
 VALID_REGIONS = {"all", "domestic", "global"}
 VALID_ACCESS_MODES = {"all", "public", "authenticated"}
@@ -84,6 +93,14 @@ def _highlight_reason_label(reason: str) -> str:
 
 def _tushare_status_label(status: str) -> str:
     return TUSHARE_STATUS_LABELS.get(status, status or "未知")
+
+
+def _summary_type_label(summary_type: str) -> str:
+    return SUMMARY_TYPE_LABELS.get(summary_type, summary_type or "未知")
+
+
+def _summary_send_status_label(status: str) -> str:
+    return SUMMARY_SEND_STATUS_LABELS.get(status, status or "未知")
 
 
 def _latest_tushare_status(
@@ -534,6 +551,19 @@ def build_news_page_context(
             tushare_news_enabled=tushare_news_enabled,
             tushare_token=tushare_token,
         )
+        summary_send_rows: list[sqlite3.Row] = []
+        try:
+            summary_send_rows = conn.execute(
+                """
+                select summary_type, summary_date, status, event_count, red_count, important_count, sent_at, error_message
+                from news_summary_sends
+                where summary_type in ('pre_open', 'post_close')
+                order by summary_date desc, sent_at desc, id desc
+                limit 8
+                """
+            ).fetchall()
+        except sqlite3.OperationalError:
+            summary_send_rows = []
 
         red_alerts = [
             {
@@ -582,6 +612,21 @@ def build_news_page_context(
             {"source_key": row["source_key"], "source_name": row["source_name"]}
             for row in source_rows
         ]
+        summary_send_history = [
+            {
+                "summary_type": row["summary_type"],
+                "summary_type_label": _summary_type_label(row["summary_type"]),
+                "summary_date": row["summary_date"] or "",
+                "status": row["status"],
+                "status_label": _summary_send_status_label(row["status"]),
+                "event_count": int(row["event_count"] or 0),
+                "red_count": int(row["red_count"] or 0),
+                "important_count": int(row["important_count"] or 0),
+                "sent_at_display": _display_time(row["sent_at"]),
+                "error_message": str(row["error_message"] or "").strip(),
+            }
+            for row in summary_send_rows
+        ]
 
         return {
             "summary": summary,
@@ -611,6 +656,7 @@ def build_news_page_context(
             "red_alerts": red_alerts,
             "stream_items": stream_items,
             "cluster_cards": cluster_cards,
+            "summary_send_history": summary_send_history,
             "status": {
                 "run_status": latest_run["run_status"] if latest_run else "idle",
                 "run_status_label": _run_status_label(latest_run["run_status"]) if latest_run else _run_status_label("idle"),

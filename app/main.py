@@ -10,6 +10,7 @@ from app.web.routes import router as web_router
 from config.settings import load_settings
 from scripts.run_daily_job import run_daily_job
 from scripts.run_news_radar_job import run_news_radar_job
+from scripts.run_news_summary_job import run_news_summary_job
 
 
 scheduler = BackgroundScheduler(timezone="Asia/Shanghai")
@@ -37,6 +38,36 @@ def _ensure_scheduler() -> None:
             )
     elif scheduler.get_job("news_radar_poll") is not None:
         scheduler.remove_job("news_radar_poll")
+
+    pre_open_hour, pre_open_minute = settings.news_summary_pre_open_time.split(":")
+    pre_open_job_id = "news_radar_summary_pre_open"
+    if scheduler.get_job(pre_open_job_id) is None:
+        scheduler.add_job(
+            run_news_summary_job,
+            CronTrigger(
+                hour=int(pre_open_hour),
+                minute=int(pre_open_minute),
+                timezone="Asia/Shanghai",
+            ),
+            args=["pre_open"],
+            id=pre_open_job_id,
+            replace_existing=True,
+        )
+
+    post_close_hour, post_close_minute = settings.news_summary_post_close_time.split(":")
+    post_close_job_id = "news_radar_summary_post_close"
+    if scheduler.get_job(post_close_job_id) is None:
+        scheduler.add_job(
+            run_news_summary_job,
+            CronTrigger(
+                hour=int(post_close_hour),
+                minute=int(post_close_minute),
+                timezone="Asia/Shanghai",
+            ),
+            args=["post_close"],
+            id=post_close_job_id,
+            replace_existing=True,
+        )
     if not scheduler.running:
         scheduler.start()
 

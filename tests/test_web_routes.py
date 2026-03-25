@@ -102,6 +102,24 @@ def _seed_news_radar(db_path: Path) -> None:
         conn.close()
 
 
+def _seed_news_summary_sends(db_path: Path) -> None:
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute(
+            """
+            insert into news_summary_sends
+            (summary_type, summary_date, status, event_count, red_count, important_count, sent_at, payload_snapshot, error_message)
+            values
+            ('pre_open', '2026-03-25', 'sent', 2, 1, 1, '2026-03-25T08:30:00+08:00', '{}', ''),
+            ('post_close', '2026-03-25', 'failed', 1, 1, 0, '2026-03-25T15:30:00+08:00', '{}', 'timeout'),
+            ('pre_open', '2026-03-24', 'skipped', 0, 0, 0, null, '{}', '')
+            """
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def _route_settings(
     db_path: Path,
     *,
@@ -290,3 +308,27 @@ def test_news_page_filters_change_the_returned_stream(tmp_path: Path, monkeypatc
     assert "Tushare 新闻快讯" in authenticated.text
     assert "SEC RSS" not in authenticated.text
     assert filtered.text != unfiltered.text
+
+
+def test_news_page_renders_summary_send_history_panel(tmp_path: Path, monkeypatch):
+    from app.db.init_db import init_db
+    from app.main import create_app
+    import app.web.routes as routes
+
+    db_path = tmp_path / "app.db"
+    init_db(db_path)
+    _seed_news_radar(db_path)
+    _seed_news_summary_sends(db_path)
+    monkeypatch.setattr(routes, "load_settings", lambda: _route_settings(db_path))
+
+    client = TestClient(create_app())
+    response = client.get("/news")
+
+    assert response.status_code == 200
+    assert "摘要推送记录" in response.text
+    assert "盘前命中摘要" in response.text
+    assert "盘后事件复盘" in response.text
+    assert "已发送" in response.text
+    assert "发送失败" in response.text
+    assert "已跳过" in response.text
+    assert "timeout" in response.text

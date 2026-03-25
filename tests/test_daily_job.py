@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import sqlite3
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pandas as pd
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -104,13 +106,58 @@ def test_create_app_registers_news_radar_job(monkeypatch):
         daily_push_time="08:00",
         news_radar_enabled=True,
         news_radar_poll_interval_minutes=3,
+        news_summary_pre_open_time="08:30",
+        news_summary_post_close_time="15:30",
     )
     monkeypatch.setattr(mod, "load_settings", lambda: fake_settings)
 
     with TestClient(mod.create_app()):
         assert mod.scheduler.get_job("daily_recommendation_push") is not None
         assert mod.scheduler.get_job("news_radar_poll") is not None
+        pre_open_job = mod.scheduler.get_job("news_radar_summary_pre_open")
+        post_close_job = mod.scheduler.get_job("news_radar_summary_post_close")
+        assert pre_open_job is not None
+        assert post_close_job is not None
+        assert pre_open_job.args == ("pre_open",)
+        assert post_close_job.args == ("post_close",)
+        assert "hour='8'" in str(pre_open_job.trigger)
+        assert "minute='30'" in str(pre_open_job.trigger)
+        assert "hour='15'" in str(post_close_job.trigger)
+        assert "minute='30'" in str(post_close_job.trigger)
+        pre_open_zone = getattr(pre_open_job.trigger.timezone, "zone", None) or getattr(
+            pre_open_job.trigger.timezone, "key", ""
+        )
+        post_close_zone = getattr(post_close_job.trigger.timezone, "zone", None) or getattr(
+            post_close_job.trigger.timezone, "key", ""
+        )
+        assert pre_open_zone == "Asia/Shanghai"
+        assert post_close_zone == "Asia/Shanghai"
 
     if mod.scheduler.running:
         mod.scheduler.shutdown(wait=False)
     mod.scheduler.remove_all_jobs()
+
+
+def test_run_news_summary_job_supports_pre_open_and_post_close(monkeypatch):
+    from scripts import run_news_summary_job as mod
+
+    monkeypatch.setattr(mod, "load_settings", lambda: SimpleNamespace(app_db_path=":memory:"))
+    monkeypatch.setitem(
+        sys.modules,
+        "engine.news_radar.summary_service",
+        SimpleNamespace(
+            run_news_summary=lambda settings, *, summary_type: {
+                "summary_type": summary_type,
+                "status": "ok",
+            }
+        ),
+    )
+
+    pre_open = mod.run_news_summary_job("pre_open")
+    post_close = mod.run_news_summary_job("post_close")
+
+    assert pre_open["summary_type"] == "pre_open"
+    assert post_close["summary_type"] == "post_close"
+
+    with pytest.raises(ValueError):
+        mod.run_news_summary_job("intraday")

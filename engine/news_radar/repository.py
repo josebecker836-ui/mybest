@@ -464,3 +464,112 @@ class NewsRadarRepository:
         finally:
             conn.close()
 
+    def get_summary_send(self, summary_type: str, summary_date: str) -> dict[str, Any] | None:
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                """
+                select *
+                from news_summary_sends
+                where summary_type = ? and summary_date = ?
+                limit 1
+                """,
+                (summary_type, summary_date),
+            ).fetchone()
+            return dict(row) if row else None
+        finally:
+            conn.close()
+
+    def record_summary_send(
+        self,
+        *,
+        summary_type: str,
+        summary_date: str,
+        status: str,
+        event_count: int = 0,
+        red_count: int = 0,
+        important_count: int = 0,
+        sent_at: datetime | None = None,
+        payload_snapshot: str = "",
+        error_message: str = "",
+    ) -> int:
+        conn = self._connect()
+        try:
+            existing = conn.execute(
+                """
+                select id, status
+                from news_summary_sends
+                where summary_type = ? and summary_date = ?
+                limit 1
+                """,
+                (summary_type, summary_date),
+            ).fetchone()
+            if existing:
+                if str(existing["status"] or "").strip() == "sent":
+                    raise sqlite3.IntegrityError(
+                        "UNIQUE constraint failed: news_summary_sends.summary_type, news_summary_sends.summary_date"
+                    )
+                conn.execute(
+                    """
+                    update news_summary_sends
+                    set status = ?,
+                        event_count = ?,
+                        red_count = ?,
+                        important_count = ?,
+                        sent_at = ?,
+                        payload_snapshot = ?,
+                        error_message = ?
+                    where id = ?
+                    """,
+                    (
+                        status,
+                        event_count,
+                        red_count,
+                        important_count,
+                        _isoformat_or_empty(sent_at) or None,
+                        payload_snapshot,
+                        error_message,
+                        int(existing["id"]),
+                    ),
+                )
+                conn.commit()
+                return int(existing["id"])
+            cur = conn.execute(
+                """
+                insert into news_summary_sends
+                (
+                    summary_type,
+                    summary_date,
+                    status,
+                    event_count,
+                    red_count,
+                    important_count,
+                    sent_at,
+                    payload_snapshot,
+                    error_message
+                )
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    summary_type,
+                    summary_date,
+                    status,
+                    event_count,
+                    red_count,
+                    important_count,
+                    _isoformat_or_empty(sent_at) or None,
+                    payload_snapshot,
+                    error_message,
+                ),
+            )
+            conn.commit()
+            return int(cur.lastrowid)
+        finally:
+            conn.close()
+
+    def summary_send_can_retry(self, summary_type: str, summary_date: str) -> bool:
+        row = self.get_summary_send(summary_type, summary_date)
+        if row is None:
+            return True
+        return str(row.get("status") or "").strip() != "sent"
+
