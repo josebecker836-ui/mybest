@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 
 DEFAULT_MONTHLY_BUY_KINDS = ("month_trigger",)
+DEFAULT_TUSHARE_NEWS_CHANNELS = ("cls", "yicai", "wallstreetcn", "eastmoney", "10jqka", "sina")
 
 
 class AppSettings(BaseModel):
@@ -27,14 +28,21 @@ class AppSettings(BaseModel):
     news_radar_source_catalog_path: str = "config/news_source_catalog.json"
     news_radar_http_timeout_seconds: int = 8
     news_radar_cluster_similarity_threshold: float = 0.72
+    tushare_token: str = ""
+    tushare_news_enabled: bool = True
+    tushare_news_channels: tuple[str, ...] = DEFAULT_TUSHARE_NEWS_CHANNELS
+
+
+def _load_csv_tuple(env_name: str, default: tuple[str, ...]) -> tuple[str, ...]:
+    raw_value = os.getenv(env_name, "")
+    if not raw_value.strip():
+        return default
+    values = tuple(item.strip() for item in raw_value.split(",") if item.strip())
+    return values or default
 
 
 def _load_monthly_buy_kinds() -> tuple[str, ...]:
-    raw_value = os.getenv("MONTHLY_BUY_KINDS", "")
-    if not raw_value.strip():
-        return DEFAULT_MONTHLY_BUY_KINDS
-    values = tuple(item.strip() for item in raw_value.split(",") if item.strip())
-    return values or DEFAULT_MONTHLY_BUY_KINDS
+    return _load_csv_tuple("MONTHLY_BUY_KINDS", DEFAULT_MONTHLY_BUY_KINDS)
 
 
 def _load_bool(env_name: str, default: bool) -> bool:
@@ -63,6 +71,9 @@ def load_settings() -> AppSettings:
         news_radar_source_catalog_path=os.getenv("NEWS_RADAR_SOURCE_CATALOG_PATH", "config/news_source_catalog.json"),
         news_radar_http_timeout_seconds=int(os.getenv("NEWS_RADAR_HTTP_TIMEOUT_SECONDS", "8")),
         news_radar_cluster_similarity_threshold=float(os.getenv("NEWS_RADAR_CLUSTER_SIMILARITY_THRESHOLD", "0.72")),
+        tushare_token=os.getenv("TUSHARE_TOKEN", ""),
+        tushare_news_enabled=_load_bool("TUSHARE_NEWS_ENABLED", True),
+        tushare_news_channels=_load_csv_tuple("TUSHARE_NEWS_CHANNELS", DEFAULT_TUSHARE_NEWS_CHANNELS),
     )
 
 

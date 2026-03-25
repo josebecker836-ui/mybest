@@ -5,6 +5,9 @@
     "source_type": "json",
     "enabled": true,
     "url": "https://api.gdeltproject.org/api/v2/doc/doc?query=sourcecountry:US%20OR%20sourcecountry:CN%20OR%20sourcecountry:GB&mode=ArtList&maxrecords=25&format=json&sort=DateDesc",
+    "source_tier": "aggregated",
+    "region": "global",
+    "access_mode": "public",
     "config": {
       "items_path": "articles",
       "title_field": "title",
@@ -18,14 +21,20 @@
     "source_name": "SEC Press Releases",
     "source_type": "rss",
     "enabled": true,
-    "url": "https://www.sec.gov/news/pressreleases.rss"
+    "url": "https://www.sec.gov/news/pressreleases.rss",
+    "source_tier": "official",
+    "region": "global",
+    "access_mode": "public"
   },
   {
     "source_key": "nasa-news-releases",
     "source_name": "NASA News Releases",
     "source_type": "rss",
     "enabled": true,
-    "url": "https://www.nasa.gov/news-release/feed/"
+    "url": "https://www.nasa.gov/news-release/feed/",
+    "source_tier": "official",
+    "region": "global",
+    "access_mode": "public"
   },
   {
     "source_key": "fda-recalls",
@@ -33,11 +42,219 @@
     "source_type": "html",
     "enabled": true,
     "url": "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+    "source_tier": "official",
+    "region": "global",
+    "access_mode": "public",
     "config": {
       "item_selector": ".views-row",
       "link_selector": "a",
       "summary_selector": "p",
       "time_selector": "time"
+    }
+  },
+  {
+    "source_key": "csrc-news",
+    "source_name": "证监会要闻",
+    "source_type": "html",
+    "enabled": true,
+    "url": "https://www.csrc.gov.cn/csrc/c100028/common_list.shtml",
+    "source_tier": "official",
+    "region": "domestic",
+    "access_mode": "public",
+    "config": {
+      "item_selector": ".news-list .item, .list li, .list-news li",
+      "link_selector": "a",
+      "summary_selector": "p, .summary, .desc",
+      "time_selector": "time, .time, .date, span"
+    }
+  },
+  {
+    "source_key": "sse-news",
+    "source_name": "上交所新闻",
+    "source_type": "html",
+    "enabled": true,
+    "url": "https://www.sse.com.cn/aboutus/mediacenter/hotandd/",
+    "source_tier": "official",
+    "region": "domestic",
+    "access_mode": "public",
+    "config": {
+      "item_selector": ".fl_list li, .newsList li, .sse_list_1 li",
+      "link_selector": "a",
+      "summary_selector": "p, .summary, .des",
+      "time_selector": "time, .time, .date, span"
+    }
+  },
+  {
+    "source_key": "szse-news",
+    "source_name": "深交所新闻",
+    "source_type": "html",
+    "enabled": true,
+    "url": "https://www.szse.cn/aboutus/trends/news/",
+    "source_tier": "official",
+    "region": "domestic",
+    "access_mode": "public",
+    "config": {
+      "item_selector": ".list li, .news-list li, .common-list li",
+      "link_selector": "a",
+      "summary_selector": "p, .summary, .des",
+      "time_selector": "time, .time, .date, span"
+    }
+  },
+  {
+    "source_key": "pbc-news",
+    "source_name": "人民银行新闻发布",
+    "source_type": "html",
+    "enabled": true,
+    "url": "http://www.pbc.gov.cn/goutongjiaoliu/113456/113469/index.html",
+    "source_tier": "official",
+    "region": "domestic",
+    "access_mode": "public",
+    "config": {
+      "item_selector": ".newslist li, .list li, ul li",
+      "link_selector": "a",
+      "summary_selector": "p, .summary, .des",
+      "time_selector": "time, .time, .date, span"
+    }
+  },
+  {
+    "source_key": "ndrc-news",
+    "source_name": "发改委新闻发布",
+    "source_type": "html",
+    "enabled": true,
+    "url": "https://www.ndrc.gov.cn/xwdt/xwfb/",
+    "source_tier": "official",
+    "region": "domestic",
+    "access_mode": "public",
+    "config": {
+      "item_selector": ".list_02 li, .xwdt_list li, ul li",
+      "link_selector": "a",
+      "summary_selector": "p, .summary, .des",
+      "time_selector": "time, .time, .date, span"
+    }
+  },
+  {
+    "source_key": "miit-news",
+    "source_name": "工信部新闻动态",
+    "source_type": "html",
+    "enabled": true,
+    "url": "https://www.miit.gov.cn/xwdt/gxdt/index.html",
+    "source_tier": "official",
+    "region": "domestic",
+    "access_mode": "public",
+    "config": {
+      "item_selector": ".list li, .news-list li, ul li",
+      "link_selector": "a",
+      "summary_selector": "p, .summary, .des",
+      "time_selector": "time, .time, .date, span"
+    }
+  },
+  {
+    "source_key": "mofcom-news",
+    "source_name": "商务部新闻发布",
+    "source_type": "html",
+    "enabled": true,
+    "url": "http://www.mofcom.gov.cn/article/xwfb/",
+    "source_tier": "official",
+    "region": "domestic",
+    "access_mode": "public",
+    "config": {
+      "item_selector": ".list li, .news-list li, ul li",
+      "link_selector": "a",
+      "summary_selector": "p, .summary, .des",
+      "time_selector": "time, .time, .date, span"
+    }
+  },
+  {
+    "source_key": "tushare-news",
+    "source_name": "Tushare 新闻快讯",
+    "source_type": "json",
+    "enabled": true,
+    "url": "https://api.tushare.pro",
+    "source_tier": "aggregated",
+    "region": "domestic",
+    "access_mode": "authenticated",
+    "config": {
+      "provider": "tushare",
+      "interface": "news",
+      "limit": 20
+    }
+  },
+  {
+    "source_key": "tushare-major-news",
+    "source_name": "Tushare 重要资讯",
+    "source_type": "json",
+    "enabled": true,
+    "url": "https://api.tushare.pro",
+    "source_tier": "aggregated",
+    "region": "domestic",
+    "access_mode": "authenticated",
+    "config": {
+      "provider": "tushare",
+      "interface": "major_news",
+      "limit": 20
+    }
+  },
+  {
+    "source_key": "tushare-cctv-news",
+    "source_name": "Tushare 新闻联播",
+    "source_type": "json",
+    "enabled": true,
+    "url": "https://api.tushare.pro",
+    "source_tier": "aggregated",
+    "region": "domestic",
+    "access_mode": "authenticated",
+    "config": {
+      "provider": "tushare",
+      "interface": "cctv_news",
+      "limit": 20
+    }
+  },
+  {
+    "source_key": "cs-com-cn",
+    "source_name": "中证网",
+    "source_type": "html",
+    "enabled": true,
+    "url": "https://www.cs.com.cn/xwzx/hg/",
+    "source_tier": "media",
+    "region": "domestic",
+    "access_mode": "public",
+    "config": {
+      "item_selector": ".list li, .news-list li, ul li",
+      "link_selector": "a",
+      "summary_selector": "p, .summary, .des",
+      "time_selector": "time, .time, .date, span"
+    }
+  },
+  {
+    "source_key": "cnstock",
+    "source_name": "上海证券报",
+    "source_type": "html",
+    "enabled": true,
+    "url": "https://news.cnstock.com/news,bwkx-1-1.htm",
+    "source_tier": "media",
+    "region": "domestic",
+    "access_mode": "public",
+    "config": {
+      "item_selector": ".newList li, .news-list li, ul li",
+      "link_selector": "a",
+      "summary_selector": "p, .summary, .des",
+      "time_selector": "time, .time, .date, span"
+    }
+  },
+  {
+    "source_key": "stcn",
+    "source_name": "证券时报",
+    "source_type": "html",
+    "enabled": true,
+    "url": "https://www.stcn.com/article/list/kx.html",
+    "source_tier": "media",
+    "region": "domestic",
+    "access_mode": "public",
+    "config": {
+      "item_selector": ".card-list .item, .news-list li, ul li",
+      "link_selector": "a",
+      "summary_selector": "p, .summary, .des",
+      "time_selector": "time, .time, .date, span"
     }
   }
 ]

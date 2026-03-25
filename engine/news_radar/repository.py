@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -35,12 +35,16 @@ class NewsRadarRepository:
                 conn.execute(
                     """
                     update news_sources
-                    set source_name = ?, source_type = ?, enabled = ?, source_url = ?, config_json = ?
+                    set source_name = ?, source_type = ?, source_tier = ?, region = ?, access_mode = ?,
+                        enabled = ?, source_url = ?, config_json = ?
                     where id = ?
                     """,
                     (
                         source.source_name,
                         source.source_type,
+                        source.source_tier,
+                        source.region,
+                        source.access_mode,
                         1 if source.enabled else 0,
                         source.url,
                         json.dumps(source.config, ensure_ascii=False),
@@ -51,13 +55,17 @@ class NewsRadarRepository:
                 return int(row["id"])
             cur = conn.execute(
                 """
-                insert into news_sources (source_key, source_name, source_type, enabled, source_url, config_json)
-                values (?, ?, ?, ?, ?, ?)
+                insert into news_sources
+                (source_key, source_name, source_type, source_tier, region, access_mode, enabled, source_url, config_json)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     source.source_key,
                     source.source_name,
                     source.source_type,
+                    source.source_tier,
+                    source.region,
+                    source.access_mode,
                     1 if source.enabled else 0,
                     source.url,
                     json.dumps(source.config, ensure_ascii=False),
@@ -95,6 +103,7 @@ class NewsRadarRepository:
     ) -> None:
         conn = self._connect()
         try:
+            effective_created_at = created_at or datetime.now(timezone.utc)
             conn.execute(
                 """
                 insert into news_fetch_run_sources
@@ -107,7 +116,7 @@ class NewsRadarRepository:
                     fetch_status,
                     fetched_count,
                     error_message,
-                    _isoformat_or_empty(created_at),
+                    _isoformat_or_empty(effective_created_at),
                 ),
             )
             conn.commit()
@@ -147,6 +156,35 @@ class NewsRadarRepository:
                 ),
             )
             conn.commit()
+        finally:
+            conn.close()
+
+    def get_source(self, source_id: int) -> dict[str, Any]:
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "select * from news_sources where id = ?",
+                (source_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError(f"missing source {source_id}")
+            return dict(row)
+        finally:
+            conn.close()
+
+    def list_run_sources(self, run_id: int) -> list[dict[str, Any]]:
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                """
+                select id, run_id, source_id, fetch_status, fetched_count, error_message, created_at
+                from news_fetch_run_sources
+                where run_id = ?
+                order by id asc
+                """,
+                (run_id,),
+            ).fetchall()
+            return [dict(row) for row in rows]
         finally:
             conn.close()
 
@@ -210,6 +248,46 @@ class NewsRadarRepository:
                 """
             ).fetchall()
             return [dict(row) for row in rows]
+        finally:
+            conn.close()
+
+    def list_cluster_items(self, cluster_id: int) -> list[dict[str, Any]]:
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                """
+                select
+                  ni.id,
+                  ni.source_id,
+                  ni.title,
+                  ni.summary,
+                  ni.url,
+                  ni.importance_level,
+                  ni.published_at,
+                  ni.fetched_at,
+                  ns.source_key,
+                  ns.source_name,
+                  ns.source_type,
+                  ns.source_tier,
+                  ns.region,
+                  ns.access_mode,
+                  ns.enabled,
+                  ns.source_url,
+                  ns.config_json
+                from news_item_cluster_links nicl
+                join news_items ni on ni.id = nicl.item_id
+                join news_sources ns on ns.id = ni.source_id
+                where nicl.cluster_id = ?
+                order by ni.fetched_at asc, ni.id asc
+                """,
+                (cluster_id,),
+            ).fetchall()
+            items: list[dict[str, Any]] = []
+            for row in rows:
+                item = dict(row)
+                item["source_config"] = json.loads(item.pop("config_json") or "{}")
+                items.append(item)
+            return items
         finally:
             conn.close()
 
