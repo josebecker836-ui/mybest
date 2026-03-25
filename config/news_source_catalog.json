@@ -1,0 +1,43 @@
+[
+  {
+    "source_key": "gdelt-global-doc",
+    "source_name": "GDELT Global DOC",
+    "source_type": "json",
+    "enabled": true,
+    "url": "https://api.gdeltproject.org/api/v2/doc/doc?query=sourcecountry:US%20OR%20sourcecountry:CN%20OR%20sourcecountry:GB&mode=ArtList&maxrecords=25&format=json&sort=DateDesc",
+    "config": {
+      "items_path": "articles",
+      "title_field": "title",
+      "url_field": "url",
+      "summary_field": "domain",
+      "published_at_field": "seendate"
+    }
+  },
+  {
+    "source_key": "sec-press-releases",
+    "source_name": "SEC Press Releases",
+    "source_type": "rss",
+    "enabled": true,
+    "url": "https://www.sec.gov/news/pressreleases.rss"
+  },
+  {
+    "source_key": "nasa-news-releases",
+    "source_name": "NASA News Releases",
+    "source_type": "rss",
+    "enabled": true,
+    "url": "https://www.nasa.gov/news-release/feed/"
+  },
+  {
+    "source_key": "fda-recalls",
+    "source_name": "FDA Recalls",
+    "source_type": "html",
+    "enabled": true,
+    "url": "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+    "config": {
+      "item_selector": ".views-row",
+      "link_selector": "a",
+      "summary_selector": "p",
+      "time_selector": "time"
+    }
+  }
+]

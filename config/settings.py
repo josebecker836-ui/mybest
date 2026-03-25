@@ -21,6 +21,12 @@ class AppSettings(BaseModel):
     report_storage_dir: str = "storage/reports"
     strategy_top_n: int = 20
     monthly_buy_kinds: tuple[str, ...] = DEFAULT_MONTHLY_BUY_KINDS
+    news_radar_enabled: bool = True
+    news_radar_poll_interval_minutes: int = 3
+    news_radar_push_cooldown_minutes: int = 30
+    news_radar_source_catalog_path: str = "config/news_source_catalog.json"
+    news_radar_http_timeout_seconds: int = 8
+    news_radar_cluster_similarity_threshold: float = 0.72
 
 
 def _load_monthly_buy_kinds() -> tuple[str, ...]:
@@ -29,6 +35,13 @@ def _load_monthly_buy_kinds() -> tuple[str, ...]:
         return DEFAULT_MONTHLY_BUY_KINDS
     values = tuple(item.strip() for item in raw_value.split(",") if item.strip())
     return values or DEFAULT_MONTHLY_BUY_KINDS
+
+
+def _load_bool(env_name: str, default: bool) -> bool:
+    raw_value = os.getenv(env_name)
+    if raw_value is None:
+        return default
+    return raw_value.strip().lower() in {"1", "true", "yes", "on"}
 
 
 def load_settings() -> AppSettings:
@@ -44,6 +57,12 @@ def load_settings() -> AppSettings:
         report_storage_dir=os.getenv("REPORT_STORAGE_DIR", "storage/reports"),
         strategy_top_n=int(os.getenv("STRATEGY_TOP_N", "20")),
         monthly_buy_kinds=_load_monthly_buy_kinds(),
+        news_radar_enabled=_load_bool("NEWS_RADAR_ENABLED", True),
+        news_radar_poll_interval_minutes=int(os.getenv("NEWS_RADAR_POLL_INTERVAL_MINUTES", "3")),
+        news_radar_push_cooldown_minutes=int(os.getenv("NEWS_RADAR_PUSH_COOLDOWN_MINUTES", "30")),
+        news_radar_source_catalog_path=os.getenv("NEWS_RADAR_SOURCE_CATALOG_PATH", "config/news_source_catalog.json"),
+        news_radar_http_timeout_seconds=int(os.getenv("NEWS_RADAR_HTTP_TIMEOUT_SECONDS", "8")),
+        news_radar_cluster_similarity_threshold=float(os.getenv("NEWS_RADAR_CLUSTER_SIMILARITY_THRESHOLD", "0.72")),
     )
 
 

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy import Boolean, Float, Integer, String, Text
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -109,3 +111,97 @@ class RecommendationReview(Base):
     review_status: Mapped[str] = mapped_column(String(32), default="open")
     outcome_label: Mapped[str] = mapped_column(String(64), default="")
     summary_text: Mapped[str] = mapped_column(Text, default="")
+
+
+class NewsSourceRow(Base):
+    __tablename__ = "news_sources"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_key: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    source_name: Mapped[str] = mapped_column(String(255))
+    source_type: Mapped[str] = mapped_column(String(32), index=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    source_url: Mapped[str] = mapped_column(Text)
+    config_json: Mapped[str] = mapped_column(Text, default="{}")
+
+
+class NewsItem(Base):
+    __tablename__ = "news_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_id: Mapped[int] = mapped_column(Integer, index=True)
+    external_id: Mapped[str] = mapped_column(String(255), default="", index=True)
+    url: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    content: Mapped[str] = mapped_column(Text, default="")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    canonical_hash: Mapped[str] = mapped_column(String(64), index=True)
+    similarity_key: Mapped[str] = mapped_column(String(255), default="", index=True)
+    importance_level: Mapped[str] = mapped_column(String(16), default="normal")
+    push_status: Mapped[str] = mapped_column(String(16), default="pending")
+    raw_payload_json: Mapped[str] = mapped_column(Text, default="{}")
+
+
+class NewsCluster(Base):
+    __tablename__ = "news_clusters"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    cluster_key: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    representative_title: Mapped[str] = mapped_column(Text)
+    importance_level: Mapped[str] = mapped_column(String(16), default="normal")
+    highlight_reason: Mapped[str] = mapped_column(Text, default="")
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    source_count: Mapped[int] = mapped_column(Integer, default=0)
+    item_count: Mapped[int] = mapped_column(Integer, default=0)
+    last_pushed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class NewsItemClusterLink(Base):
+    __tablename__ = "news_item_cluster_links"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    item_id: Mapped[int] = mapped_column(Integer, index=True)
+    cluster_id: Mapped[int] = mapped_column(Integer, index=True)
+    match_type: Mapped[str] = mapped_column(String(32), default="exact")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class NewsPushEvent(Base):
+    __tablename__ = "news_push_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    cluster_id: Mapped[int] = mapped_column(Integer, index=True)
+    pushed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    importance_level: Mapped[str] = mapped_column(String(16), default="normal")
+    push_reason: Mapped[str] = mapped_column(String(64), default="")
+    push_status: Mapped[str] = mapped_column(String(32), default="pending")
+    payload_snapshot: Mapped[str] = mapped_column(Text, default="")
+
+
+class NewsFetchRun(Base):
+    __tablename__ = "news_fetch_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    run_status: Mapped[str] = mapped_column(String(32), default="running")
+    fetched_source_count: Mapped[int] = mapped_column(Integer, default=0)
+    new_item_count: Mapped[int] = mapped_column(Integer, default=0)
+    new_cluster_count: Mapped[int] = mapped_column(Integer, default=0)
+    push_count: Mapped[int] = mapped_column(Integer, default=0)
+    error_count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class NewsFetchRunSource(Base):
+    __tablename__ = "news_fetch_run_sources"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[int] = mapped_column(Integer, index=True)
+    source_id: Mapped[int] = mapped_column(Integer, index=True)
+    fetch_status: Mapped[str] = mapped_column(String(32), default="pending")
+    fetched_count: Mapped[int] = mapped_column(Integer, default=0)
+    error_message: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
