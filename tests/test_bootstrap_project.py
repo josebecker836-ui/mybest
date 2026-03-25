@@ -48,3 +48,15 @@ def test_init_db_creates_business_tables(tmp_path: Path):
     names = sorted(read_table_names(db_path))
     assert "daily_merged_recommendations" in names
     assert "recommendation_reviews" in names
+
+
+def test_init_db_creates_news_radar_tables(tmp_path: Path):
+    from app.db.init_db import init_db, read_table_names
+
+    db_path = tmp_path / "app_state.db"
+    init_db(db_path)
+    names = set(read_table_names(db_path))
+
+    assert "news_items" in names
+    assert "news_clusters" in names
+    assert "news_push_events" in names

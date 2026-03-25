@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from config.settings import load_settings
+from engine.news_radar.queries import build_news_page_context, load_news_dashboard_summary
 
 
 router = APIRouter()
@@ -133,13 +134,16 @@ def _review_rows():
 
 @router.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
+    settings = load_settings()
     trade_date, recommendations = _latest_recommendations()
+    news_radar_summary = load_news_dashboard_summary(settings.app_db_path)
     return templates.TemplateResponse(
         "dashboard.html",
         {
             "request": request,
             "trade_date": trade_date,
             "recommendations": recommendations,
+            "news_radar_summary": news_radar_summary,
         },
     )
 
@@ -177,5 +181,23 @@ def reviews_page(request: Request):
         {
             "request": request,
             "review_rows": _review_rows(),
+        },
+    )
+
+
+@router.get("/news", response_class=HTMLResponse)
+def news_page(request: Request, level: str = "all", source: str = "", keyword: str = ""):
+    settings = load_settings()
+    context = build_news_page_context(
+        settings.app_db_path,
+        level=level,
+        source=source,
+        keyword=keyword,
+    )
+    return templates.TemplateResponse(
+        "news.html",
+        {
+            "request": request,
+            **context,
         },
     )
