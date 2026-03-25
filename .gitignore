@@ -31,3 +31,5 @@ storage/
 output/
 tmp/
 .codex_tmp/
+.worktrees/
+worktrees/
