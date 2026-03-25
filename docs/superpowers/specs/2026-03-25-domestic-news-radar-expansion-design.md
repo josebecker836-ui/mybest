@@ -16,7 +16,7 @@ This design is an additive expansion on top of the already merged global radar c
 
 ### 2.1 Coverage Rule
 
-Domestic expansion should follow a `two-layer architecture with broad-first coverage`:
+Domestic expansion should follow a `layered architecture with broad-first coverage`:
 
 - official sources for authority and red-flag confidence,
 - market and media sources for timeliness,
@@ -143,6 +143,14 @@ Current radar fetching assumes `GET source.url`. Tushare requires token-based ac
 - record Tushare failures as per-source failures without affecting the rest of the run.
 
 The first authenticated integration should be Tushare only. This keeps the abstraction small and avoids over-engineering a generic credential system before it is needed.
+
+Recommended authenticated fetch contract:
+
+- input: source metadata, Tushare interface name, token, channel list, and a bounded time window or row limit
+- output: a normalized list of candidate rows ready for `NewsCandidate` conversion plus structured fetch metadata such as source status, error type, and fetched row count
+- rate limiting: treat remote rate limits or permission denials as source-scoped failures for the current run and do not retry aggressively inside the same polling cycle
+- caching: no persistent caching is required for V1 beyond the existing item de-duplication and cluster logic
+- failure surfacing: token missing, permission denied, remote validation failure, or empty payload should all be surfaced as explicit source-run outcomes so the UI can distinguish `not configured` from `temporarily failed`
 
 ### 5.3 Parser Strategy
 
