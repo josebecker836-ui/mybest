@@ -6,6 +6,40 @@
   <p>最新交易日：{{ trade_date or "暂无数据" }}</p>
 </section>
 
+<section class="radar-entry">
+  <div class="radar-entry-copy">
+    <p class="section-kicker">新闻雷达</p>
+    <h3>全网实时抓取重要消息，标红与重要新闻即时推送飞书</h3>
+    <p class="radar-entry-text">
+      最近标红 {{ news_radar_summary.red_count }} 条，当前重点聚合 {{ news_radar_summary.important_count }} 条，
+      最近一次抓取 {{ news_radar_summary.last_fetch_time or "暂无" }}。
+    </p>
+    {% if news_radar_summary.latest_title %}
+    <div class="radar-latest-card">
+      <span class="news-level level-{{ news_radar_summary.latest_level }}">{{ news_radar_summary.latest_level_label }}</span>
+      <strong>{{ news_radar_summary.latest_title }}</strong>
+      <p>{{ news_radar_summary.latest_highlight_reason }}</p>
+    </div>
+    {% else %}
+    <div class="radar-latest-card radar-latest-empty">
+      <strong>最近标红</strong>
+      <p>新闻雷达已就绪，等待首次抓取结果。</p>
+    </div>
+    {% endif %}
+  </div>
+  <div class="radar-entry-side">
+    <div class="radar-stat">
+      <span class="radar-stat-value">{{ news_radar_summary.active_source_count }}</span>
+      <span class="radar-stat-label">来源覆盖</span>
+    </div>
+    <div class="radar-stat">
+      <span class="radar-stat-value">{{ news_radar_summary.run_status_label }}</span>
+      <span class="radar-stat-label">最新状态</span>
+    </div>
+    <a class="primary-link" href="/news">进入新闻雷达</a>
+  </div>
+</section>
+
 <section class="cards">
   {% for item in recommendations %}
   <article class="card">
@@ -18,6 +52,11 @@
     <p>风险等级：{{ item.risk_level }}</p>
     <p>{{ item.merge_reason }}</p>
     <a href="/stocks/{{ item.stock_code }}">查看详情</a>
+  </article>
+  {% else %}
+  <article class="card">
+    <strong>暂无推荐数据</strong>
+    <p>等下一次日常推荐任务完成后，这里会自动刷新。</p>
   </article>
   {% endfor %}
 </section>

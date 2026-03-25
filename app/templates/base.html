@@ -8,9 +8,13 @@
 </head>
 <body>
   <header class="site-header">
-    <h1>A-Share Daily Recommendation Web</h1>
-    <nav>
-      <a href="/">今日推荐</a>
+    <div>
+      <h1>A-Share Daily Recommendation Web</h1>
+      <p class="site-subtitle">策略推荐与全网新闻异动协同面板</p>
+    </div>
+    <nav class="site-nav">
+      <a href="/" class="{% if request.url.path == '/' %}is-active{% endif %}">今日推荐</a>
+      <a href="/news" class="{% if request.url.path.startswith('/news') %}is-active{% endif %}">新闻雷达</a>
     </nav>
   </header>
   <main class="page-shell">

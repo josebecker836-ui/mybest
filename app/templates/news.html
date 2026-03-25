@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="news-hero">
+  <div>
+    <p class="section-kicker">新闻雷达</p>
+    <h2>从全网实时抓取、聚合并标注高优先级新闻</h2>
+    <p class="news-hero-text">
+      标红与重要新闻会直接进入飞书推送，页面同时保留事件聚合、来源覆盖与抓取状态，方便快速判断是否需要跟进。
+    </p>
+  </div>
+  <div class="news-hero-stats">
+    <div class="radar-stat">
+      <span class="radar-stat-value">{{ summary.red_count }}</span>
+      <span class="radar-stat-label">最近标红</span>
+    </div>
+    <div class="radar-stat">
+      <span class="radar-stat-value">{{ status.total_sources }}</span>
+      <span class="radar-stat-label">来源覆盖</span>
+    </div>
+    <div class="radar-stat">
+      <span class="radar-stat-value">{{ status.run_status_label }}</span>
+      <span class="radar-stat-label">雷达状态</span>
+    </div>
+  </div>
+</section>
+
+<form class="news-filters" method="get">
+  <label>
+    级别
+    <select name="level">
+      <option value="all" {% if selected_level == "all" %}selected{% endif %}>全部</option>
+      <option value="red" {% if selected_level == "red" %}selected{% endif %}>标红</option>
+      <option value="important" {% if selected_level == "important" %}selected{% endif %}>重要</option>
+      <option value="normal" {% if selected_level == "normal" %}selected{% endif %}>普通</option>
+    </select>
+  </label>
+  <label>
+    来源
+    <select name="source">
+      <option value="">全部来源</option>
+      {% for option in source_options %}
+      <option value="{{ option.source_key }}" {% if selected_source == option.source_key %}selected{% endif %}>{{ option.source_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="news-filter-keyword">
+    关键词
+    <input type="text" name="keyword" value="{{ keyword }}" placeholder="搜索标题或摘要">
+  </label>
+  <button type="submit">筛选</button>
+</form>
+
+<section class="news-red-strip">
+  <div class="section-heading">
+    <div>
+      <p class="section-kicker">最近标红</p>
+      <h3>优先处理的红色预警</h3>
+    </div>
+    <span class="section-count">{{ red_alerts|length }} 条</span>
+  </div>
+  <div class="news-alert-grid">
+    {% for item in red_alerts %}
+    <article class="news-alert-card level-red">
+      <div class="news-item-meta">
+        <span class="news-level level-red">标红</span>
+        <span>{{ item.source_count }}个来源</span>
+        <span>{{ item.last_seen_at_display or "刚刚更新" }}</span>
+      </div>
+      <h4><a href="{{ item.latest_url or '#' }}">{{ item.title }}</a></h4>
+      <p>{{ item.highlight_reason_label }}</p>
+      <small>最近推送：{{ item.last_pushed_at_display or "尚未推送" }}</small>
+    </article>
+    {% else %}
+    <article class="news-alert-card news-alert-empty">
+      <h4>暂无标红新闻</h4>
+      <p>当前没有命中标红规则的新闻事件。</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="news-layout">
+  <div class="news-stream panel">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">实时新闻流</p>
+        <h3>最新抓取结果</h3>
+      </div>
+      <span class="section-count">{{ stream_items|length }} 条</span>
+    </div>
+    {% for item in stream_items %}
+    <article class="news-stream-item">
+      <div class="news-item-meta">
+        <span class="news-level level-{{ item.level }}">{{ item.level_label }}</span>
+        <span>{{ item.source_name }}</span>
+        <span>{{ item.fetched_at_display or "刚刚" }}</span>
+        <span class="push-chip {% if item.push_status == 'sent' %}is-sent{% else %}is-pending{% endif %}">{{ item.push_status_label }}</span>
+      </div>
+      <h4><a href="{{ item.url }}">{{ item.title }}</a></h4>
+      <p>{{ item.summary or item.highlight_reason_label }}</p>
+      <small>{{ item.highlight_reason_label }} · {{ item.cluster_source_count }}个来源</small>
+    </article>
+    {% else %}
+    <div class="empty-state">
+      <strong>暂无新闻数据</strong>
+      <p>完成首次抓取后，这里会展示最新新闻流。</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <aside class="news-side">
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">事件聚合</p>
+          <h3>聚类卡片</h3>
+        </div>
+      </div>
+      <div class="cluster-stack">
+        {% for cluster in cluster_cards %}
+        <article class="cluster-card">
+          <div class="news-item-meta">
+            <span class="news-level level-{{ cluster.level }}">{{ cluster.level_label }}</span>
+            <span>{{ cluster.source_count }}个来源</span>
+          </div>
+          <h4><a href="{{ cluster.latest_url or '#' }}">{{ cluster.title }}</a></h4>
+          <p>{{ cluster.highlight_reason_label }}</p>
+          <small>{{ cluster.item_count }} 条报道 · 更新于 {{ cluster.last_seen_at_display or "暂无" }}</small>
+        </article>
+        {% else %}
+        <div class="empty-state">
+          <strong>暂无聚合事件</strong>
+          <p>新闻聚类结果会在抓取后显示在这里。</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel news-status-panel">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">雷达状态</p>
+          <h3>任务与来源健康度</h3>
+        </div>
+      </div>
+      <div class="status-grid">
+        <div class="status-tile">
+          <span class="status-value">{{ status.run_status_label }}</span>
+          <span class="status-label">本轮状态</span>
+        </div>
+        <div class="status-tile">
+          <span class="status-value">{{ status.last_fetch_time or "暂无" }}</span>
+          <span class="status-label">最近抓取</span>
+        </div>
+        <div class="status-tile">
+          <span class="status-value">{{ status.total_items }}</span>
+          <span class="status-label">已入库新闻</span>
+        </div>
+        <div class="status-tile">
+          <span class="status-value">{{ status.red_cluster_count }}</span>
+          <span class="status-label">标红事件</span>
+        </div>
+      </div>
+      <ul class="status-list">
+        <li>来源覆盖：{{ status.total_sources }}</li>
+        <li>成功来源：{{ status.successful_sources }}</li>
+        <li>失败来源：{{ status.failed_sources }}</li>
+        <li>新增新闻：{{ status.new_item_count }}</li>
+        <li>新增事件：{{ status.new_cluster_count }}</li>
+        <li>推送次数：{{ status.push_count }}</li>
+      </ul>
+    </section>
+  </aside>
+</section>
+{% endblock %}
